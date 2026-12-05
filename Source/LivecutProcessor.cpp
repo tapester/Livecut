@@ -443,13 +443,6 @@ bool LivecutAudioProcessor::hasEditor() const
 
 AudioProcessorEditor* LivecutAudioProcessor::createEditor()
 {
-  /*
-  AutoParam  crusherswitch;
-  PowerParam fade;
-	AutoParam	combmindelay, combmaxdelay, combfeedback, combswitch, sqpampswitch;
-  EnumParam strategy, combtype;
-   */
-  
   LivecutAudioProcessorEditor *pEditor = new LivecutAudioProcessorEditor (this);
   pEditor->addKnob(minphraselength.GetTag(), 2, 0);
   pEditor->addKnob(maxphraselength.GetTag(), 2, 2);
@@ -484,7 +477,15 @@ AudioProcessorEditor* LivecutAudioProcessor::createEditor()
   pEditor->addKnob(maxbits.GetTag(), 12, 10);
   pEditor->addKnob(minfreq.GetTag(), 12, 12);
   pEditor->addKnob(maxfreq.GetTag(), 12, 14);
-  pEditor->addKnob(crusherswitch.GetTag(), 16, 2);
+  pEditor->addButton(crusherswitch.GetTag(), 14, 8);
+
+  pEditor->addKnob(combmindelay.GetTag(), 12, 16);
+  pEditor->addKnob(combmaxdelay.GetTag(), 12, 18);
+  pEditor->addKnob(combfeedback.GetTag(), 12, 20);
+  pEditor->addButton(combswitch.GetTag(), 14, 16);
+  pEditor->addSlider(combtype.GetTag(), 15, 16, 2);
+
+  pEditor->addSlider(strategy.GetTag(), 4, 0, 3);
 
   
   return pEditor;
