@@ -327,6 +327,7 @@ void LivecutAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBloc
   // Use this method as the place to do any pre-playback
   // initialisation that you need..
   
+  player.SetMaxLength(long(8*sampleRate));
 	crusher.SetSampleRate(sampleRate);
 	comb.SetSampleRate(sampleRate);
   minfreq.range(100.f, sampleRate);

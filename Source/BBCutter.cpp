@@ -330,7 +330,7 @@ void SQPusherCutProc::sqpusherinit()
   cs[6][0].push_back(0.34);
   cs[6][1].push_back(0.33);  cs[6][1].push_back(0.33);
   cs[6][2].push_back(0.34);  cs[6][2].push_back(0.33);
-  cs[6][1].push_back(2.33);
+  cs[6][3].push_back(2.33);
   
   cs[7].resize(4);
   cs[7][0].push_back(1.4);
@@ -340,8 +340,8 @@ void SQPusherCutProc::sqpusherinit()
   
   cs[8].resize(3);
   cs[8][0].push_back(0.167);cs[8][0].push_back(0.167);cs[8][0].push_back(0.166);
-  cs[8][1].push_back(1.0);cs[8][0].push_back(1.0);cs[8][0].push_back(1.0);
-  cs[8][0].push_back(0.5);
+  cs[8][1].push_back(1.0);cs[8][1].push_back(1.0);cs[8][1].push_back(1.0);
+  cs[8][2].push_back(0.5);
   
   cs[9].resize(2);
   cs[9][0].push_back(1.5);  cs[9][0].push_back(0.5);  cs[9][0].push_back(1.0);
@@ -414,7 +414,7 @@ void SQPusherCutProc::ChooseCuts(std::vector<CutInfo> &cuts,
         cuts[i].amp = Math::randomfloat(minamp,maxamp);
         cuts[i].cents = Math::randomfloat(mindetune,maxdetune);
       }
-      unitsdone = long(double(subdiv)*beatsdone/4.0);
+      unitsinblock = std::max(1L, std::lround(double(subdiv)*beatsdone/4.0));
       if(unitsinblock>unitsleft)
         unitsinblock=unitsleft; //will automatically interrupt cutsequence before its end
       fillpos++;
@@ -432,7 +432,7 @@ void SQPusherCutProc::ChooseCuts(std::vector<CutInfo> &cuts,
     if(beatpos == 2)
       temp=1;
     
-    unitsinblock = long(double(temp*8.0)/double(subdiv));
+    unitsinblock = std::max(1L, temp*subdiv/8); // temp quavers
     if(unitsinblock>unitsleft)
       unitsinblock=unitsleft; //will automatically interrupt cutsequence before its end
     
@@ -515,10 +515,20 @@ LivePlayer::LivePlayer()
 , rl(0.f)
 , rr(0.f)
 , fade(0)
-, L(&inputbufferL)
-, R(&inputbufferR)
+, buffersize(0)
+, ratio(1.0)
 , listenermanager(NULL)
 {
+  cuts.reserve(kMaxCuts);
+  SetMaxLength(8*44100);
+}
+
+void LivePlayer::SetMaxLength(long samples)
+{
+  inputbufferL.assign(samples,0.f);
+  inputbufferR.assign(samples,0.f);
+  cuts.clear();
+  currentcut = 0;
 }
 
 void LivePlayer::SetListenerManager(ListenerManager *lm)
@@ -532,7 +542,7 @@ void LivePlayer::SetFade(float v)
   fade = v;
 }
 
-void LivePlayer::OnBlock(std::vector<CutInfo> newcuts)
+void LivePlayer::OnBlock(const std::vector<CutInfo> &newcuts)
 {
   if(!newcuts.empty())
   {
@@ -554,17 +564,18 @@ void LivePlayer::OnBlock(std::vector<CutInfo> newcuts)
       listenermanager->OnCut(currentcut,cuts.size()); // allow interpolation...
     
     
-    long maxcutlength=0;
-    for(int i=0;i<cuts.size();i++)
-      if(cuts[i].size>maxcutlength)
-        maxcutlength = cuts[i].size;
-    
-    inputbufferL.resize(maxcutlength,0.f);
-    inputbufferR.resize(maxcutlength,0.f);
-    pitchedbufferL.resize(maxcutlength,0.f);
-    pitchedbufferR.resize(maxcutlength,0.f);
-    L = &inputbufferL;
-    R = &inputbufferR;
+    // shortcut: cuts longer than the buffer (8 s) are shortened; enlarge for bars slower than 30 bpm in 4/4
+    const long capacity = long(inputbufferL.size());
+    buffersize = 0;
+    for(CutInfo &cut : cuts)
+    {
+      cut.size = std::min(cut.size, capacity);
+      cut.length = std::min(cut.length, capacity);
+      buffersize = std::max(buffersize, cut.size);
+    }
+    std::fill_n(inputbufferL.begin(), buffersize, 0.f);
+    std::fill_n(inputbufferR.begin(), buffersize, 0.f);
+    ratio = 1.0; // the first cut records the input, so it is never pitched
   }
 }
 
@@ -594,6 +605,7 @@ BBCutter::BBCutter(LivePlayer &player)
 , slicestart(0)
 , strategy(&cutproc11)
 {
+  cuts.reserve(kMaxCuts);
   procs.reserve(kNumCutProcs);
   procs.push_back(&cutproc11);
   procs.push_back(&warpcutproc);
@@ -698,7 +710,7 @@ void	BBCutter::Phrase(long bar, long sd)
 void	BBCutter::Block(long bar,long sd)
 {
   unitsinsideblock=0;
-  std::vector<CutInfo> cuts;
+  cuts.clear(); // keeps the reserved memory, and resize() then gives fresh CutInfos
   strategy->ChooseCuts(cuts,unitsinblock,
                        unitsdone,totalunits,subdiv,SamplesPerUnit());
   player.OnBlock(cuts);

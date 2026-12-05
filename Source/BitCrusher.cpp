@@ -50,11 +50,11 @@ void BitCrusher::OnBlock(long bar, long sd)
 
 void BitCrusher::OnCut(long cut, long numcuts)
 {
-  float bits = startbits + (float(cut)/float(numcuts))*endbits;
+  float bits = startbits + (float(cut)/float(numcuts))*(endbits-startbits);
   multiplier = pow(2.f,bits);
   divider = 1.f/multiplier;
   
-  float freq = startfreq + (float(cut)/float(numcuts))*endfreq;
+  float freq = startfreq + (float(cut)/float(numcuts))*(endfreq-startfreq);
   lag = sr/freq;
 }
 
