@@ -493,15 +493,26 @@ AudioProcessorEditor* LivecutAudioProcessor::createEditor()
 
 void LivecutAudioProcessor::getStateInformation (MemoryBlock& destData)
 {
-  // You should use this method to store your parameters in the memory block.
-  // You could do that either as raw data, or use the XML or ValueTree classes
-  // as intermediaries to make it easy to save and load complex data.
+  XmlElement xml("LIVECUT");
+  for(int i=0; i<getNumParameters(); ++i)
+    xml.setAttribute(getParameterName(i), (double)getParameter(i));
+  copyXmlToBinary(xml, destData);
 }
 
 void LivecutAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
-  // You should use this method to restore your parameters from this memory block,
-  // whose contents will have been created by the getStateInformation() call.
+  ScopedPointer<XmlElement> xml(getXmlFromBinary(data, sizeInBytes));
+  if(xml == nullptr || !xml->hasTagName("LIVECUT")) return;
+  
+  for(int i=0; i<getNumParameters(); ++i)
+  {
+    const String name = getParameterName(i);
+    const float v = (float)xml->getDoubleAttribute(name, getParameter(i));
+    // NaN would pass Param::Clip and index past the enum tables
+    if(v >= 0.f && v <= 1.f)
+      setParameter(i, v);
+  }
+  updateHostDisplay(); // refreshes an open editor
 }
 
 
