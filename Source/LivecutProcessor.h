@@ -20,7 +20,7 @@
 #ifndef LIVECUT_PROCESSOR_H
 #define LIVECUT_PROCESSOR_H
 
-#include "../JuceLibraryCode/JuceHeader.h"
+#include <JuceHeader.h>
 #include "BBCutter.h"
 #include "BitCrusher.h"
 #include "Comb.h"
@@ -43,13 +43,7 @@ public:
   
   const String getName() const;
   
-  int getNumParameters();
-  
-  float getParameter (int index);
-  void setParameter (int index, float newValue);
-  
-  const String getParameterName (int index);
-  const String getParameterText (int index);
+  bool isBusesLayoutSupported (const BusesLayout& layouts) const;
   
   const String getInputChannelName (int channelIndex) const;
   const String getOutputChannelName (int channelIndex) const;
@@ -72,7 +66,7 @@ public:
   virtual double getTailLengthSeconds() const { return 0; }
 
 private:
-  void Process(float **inputs,float **outputs, const long size);
+  void Process(float* const* inputs,float* const* outputs, const long size);
   void AddParameter(Param &param);
   
 private:

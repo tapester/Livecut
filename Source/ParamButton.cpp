@@ -20,7 +20,7 @@
 #include "ParamButton.h"
 
 ParamButton::ParamButton(AudioProcessor &effect, int paramId)
-: TextButton(effect.getParameterName(paramId), effect.getParameterName(paramId))
+: TextButton(effect.getParameters()[paramId]->getName(64), effect.getParameters()[paramId]->getName(64))
 , Control(effect, paramId)
 {
   setClickingTogglesState(true);
@@ -32,11 +32,11 @@ ParamButton::~ParamButton()
 
 void ParamButton::refresh()
 {
-  const bool v = (mEffect.getParameter(mParamId)>0.5f)? true : false;
+  const bool v = (getParameter()>0.5f)? true : false;
   
   if(v != getToggleState())
   {
-    setToggleState(v, false);
+    setToggleState(v, dontSendNotification);
   }
 }
 

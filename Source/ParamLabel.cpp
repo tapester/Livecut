@@ -34,7 +34,7 @@ ParamLabel::~ParamLabel()
 
 void ParamLabel::refresh()
 {
-  const String text = mMode==showParameterValue ? mEffect.getParameterText(mParamId) : mEffect.getParameterName(mParamId);
+  const String text = mMode==showParameterValue ? mEffect.getParameters()[mParamId]->getCurrentValueAsText() : mEffect.getParameters()[mParamId]->getName(64);
   
   if(text != getText())
   {
