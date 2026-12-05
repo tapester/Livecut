@@ -230,6 +230,7 @@ public:
   virtual Param&  def(float val);
   virtual Param&  def(long val);
   virtual Param&  def(bool val);
+  Param& defaultValue(float val) {m_def = val; return *this;}
   virtual Param&  tag(long v);
   virtual Param&  cc(long v);
   virtual Param&  functor(Fun<float> *f);

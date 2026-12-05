@@ -1,4 +1,5 @@
 #include "BBCutter.h"
+#include "DelayLine.h"
 #include <cstdio>
 #include <new>
 
@@ -8,6 +9,16 @@ void operator delete(void *p) noexcept { std::free(p); }
 void operator delete(void *p, std::size_t) noexcept { std::free(p); }
 
 #define CHECK(c, msg) if(!(c)) { std::printf("%s\n", msg); return 1; }
+
+static int testLinearInterpolation()
+{
+  float data[16] = {};
+  data[11] = 10.f;
+  data[12] = 30.f;
+  CHECK(std::fabs(linear_interpolation(data, 15, 10.7f)-7.f)<0.001f,
+        "linear interpolation rounded its sample position");
+  return 0;
+}
 
 // every SQPusher block has a length and cuts, and every fill is exactly one 4/4 bar
 static int testSQPusher()
@@ -30,6 +41,55 @@ static int testSQPusher()
         for(const CutInfo &c : cuts) beats += c.size/(spu*subdiv/4.0);
       }
       CHECK(beats<4.05, "SQPusher: fill longer than a bar");
+    }
+  return 0;
+}
+
+static int checkCutProcedure(CutProc &proc, long subdiv, const char *name)
+{
+  const long totalunits = 4*subdiv;
+  long unitsdone = 0;
+  while(unitsdone < totalunits)
+  {
+    std::vector<CutInfo> cuts;
+    long unitsinblock = 0;
+    proc.ChooseCuts(cuts, unitsinblock, unitsdone, totalunits,
+                    subdiv, 48000.0/subdiv);
+    if(cuts.empty() || unitsinblock <= 0 || unitsinblock > totalunits-unitsdone)
+    {
+      std::printf("%s subdiv %ld: invalid block\n", name, subdiv);
+      return 1;
+    }
+    for(const CutInfo &cut : cuts)
+    {
+      if(cut.size <= 0 || cut.length <= 0)
+      {
+        std::printf("%s subdiv %ld: non-positive cut length\n", name, subdiv);
+        return 1;
+      }
+    }
+    unitsdone += unitsinblock;
+  }
+  return 0;
+}
+
+static int testAllCutProcedures()
+{
+  const long subdivs[] = {6,8,12,16,18,24,32};
+  const char *names[] = {"CutProc11", "WarpCutProc", "SQPusherCutProc"};
+  for(long subdiv : subdivs)
+    for(long seed=0; seed<16; ++seed)
+    {
+      CutProc11 cutProc11;
+      WarpCutProc warpCutProc;
+      SQPusherCutProc sqPusherCutProc;
+      CutProc *procs[] = {&cutProc11, &warpCutProc, &sqPusherCutProc};
+      for(int i=0; i<3; ++i)
+      {
+        Math::randomseed(subdiv*100 + seed*3 + i);
+        if(checkCutProcedure(*procs[i], subdiv, names[i]))
+          return 1;
+      }
     }
   return 0;
 }
@@ -78,7 +138,8 @@ static int testNoAllocations()
 
 int main()
 {
-  if(testSQPusher() || testPitch() || testNoAllocations())
+  if(testLinearInterpolation() || testSQPusher() || testAllCutProcedures()
+     || testPitch() || testNoAllocations())
     return 1;
 
   // a draw equal to the weight total (all zero forces it) must not read past the table

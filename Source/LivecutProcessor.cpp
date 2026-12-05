@@ -328,10 +328,18 @@ void LivecutAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBloc
   // initialisation that you need..
   
   player.SetMaxLength(long(8*sampleRate));
+  bbcutter.SetSampleRate(sampleRate);
+  fade.TellListeners();
 	crusher.SetSampleRate(sampleRate);
 	comb.SetSampleRate(sampleRate);
   minfreq.range(100.f, sampleRate);
+  minfreq.middle(sampleRate/10.f);
+  minfreq.defaultValue(sampleRate);
+  minfreq.TellListeners();
 	maxfreq.range(100.f, sampleRate);
+  maxfreq.middle(sampleRate/10.f);
+  maxfreq.defaultValue(sampleRate);
+  maxfreq.TellListeners();
 }
 
 void LivecutAudioProcessor::releaseResources()
