@@ -21,6 +21,7 @@
 #define LIVECUT_PROCESSOR_H
 
 #include <JuceHeader.h>
+#include <climits>
 #include "BBCutter.h"
 #include "BitCrusher.h"
 #include "Comb.h"
@@ -85,6 +86,7 @@ private:
 	Comb comb;
 	SQPAmp sqpamp;
 	BBCutter bbcutter;
+  long lastStep = LONG_MIN; // kept across blocks, so a step starting on a block boundary is seen
 };
 
 #endif  

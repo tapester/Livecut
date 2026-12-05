@@ -380,8 +380,8 @@ void LivecutAudioProcessor::Process(float* const* inputs,float* const* outputs, 
 	double divPerSample	= (double(div)/double(numerator))*ppqduration*(denominator/4.0)/double(size);
 	double position	= (double(div)/double(numerator)) * ppqPos * (denominator/4.0);
 	double ref = 0.0;
-	long oldpositionInMeasure	= long(floor(fmod(position-ref, div)));
-	long oldmeasure = long(floor((position-ref)/div));
+  if(!info.isPlaying)
+    lastStep = LONG_MIN; // the next start counts as a new step, even at the same position
   
 	//double semiquaverPerSample	= (double(16)/double(numerator))*ppqduration*(denominator/4.0)/double(sampleframes);
 	//double semiquaverposition = (double(16)/double(numerator))*ppqPos	 * (denominator/4.0);
@@ -389,12 +389,6 @@ void LivecutAudioProcessor::Process(float* const* inputs,float* const* outputs, 
   
 	bbcutter.SetTimeInfos(tempo, numerator, denominator, sampleRate);
 
-  bool transportChanged = false; // predict from last bar
-  if(transportChanged && info.isPlaying)
-  {
-    bbcutter.SetPosition(oldmeasure, oldpositionInMeasure);
-  }
-  
 	for(int i=0; i<size; i++)
 	{
 		long positionInMeasure= long(floor(fmod(position-ref, div)));
@@ -402,7 +396,8 @@ void LivecutAudioProcessor::Process(float* const* inputs,float* const* outputs, 
     
 		//long semiquaverpositionInMeasure = long(floor(fmod	(semiquaverposition-ref	,div)));
     
-		if(positionInMeasure!=oldpositionInMeasure)
+		const long step = long(floor(position-ref));
+		if(info.isPlaying && step!=lastStep)
 		{
 			bbcutter.SetPosition(measure,positionInMeasure);
 			sqpamp.OnSemiQuaver((16*positionInMeasure)/div);
@@ -421,8 +416,7 @@ void LivecutAudioProcessor::Process(float* const* inputs,float* const* outputs, 
 		//sqpamp.tick(l,r,l,r);
     outL[i] = l;
     outR[i] = r;		
-		oldpositionInMeasure = positionInMeasure;
-		oldmeasure			 = measure;
+		lastStep = step;
 		position			+= divPerSample;
     
 		//oldsemiquaverpositionInMeasure = semiquaverpositionInMeasure;
