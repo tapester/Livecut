@@ -31,6 +31,11 @@ public:
 
   void addSlider(int paramId, 
                  int row, 
+                 int col,
+                 int numChoices);
+
+  void addButton(int paramId, 
+                 int row, 
                  int col);
 
   void addKnob(int paramId, 
@@ -38,7 +43,7 @@ public:
                int col);
 private:
   
-  void addControl(int kind, 
+  juce::Component* addControl(int kind, 
                   int paramId, 
                   int row, 
                   int col, 

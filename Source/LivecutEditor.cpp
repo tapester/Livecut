@@ -87,10 +87,21 @@ LivecutAudioProcessorEditor::~LivecutAudioProcessorEditor()
 
 void LivecutAudioProcessorEditor::addSlider(int paramId, 
                                             int row, 
+                                            int col,
+                                            int numChoices)
+{
+  juce::Component *pLabel = addControl(kParamValue, paramId, row, col, 1, 3);
+  static_cast<Label*>(pLabel)->setColour(Label::textColourId, Colours::black);
+  juce::Component *pSlider = addControl(kParamSlider, paramId, row, col+3, 1, 5);
+  // snap to the choices, otherwise the last one is only reached at the very end
+  static_cast<Slider*>(pSlider)->setRange(0, 1, 1.0/(numChoices-1));
+}
+
+void LivecutAudioProcessorEditor::addButton(int paramId, 
+                                            int row, 
                                             int col)
 {
-  addControl(kParamName, paramId, row, col, 1, 3);
-  addControl(kParamSlider, paramId, row, col+3, 1, 5);
+  addControl(kParamButton, paramId, row, col, 1, 3);
 }
 
 void LivecutAudioProcessorEditor::addKnob(int paramId, 
@@ -118,7 +129,7 @@ void LivecutAudioProcessorEditor::addKnob(int paramId,
   addAndMakeVisible(pSlider);
 }
 
-void LivecutAudioProcessorEditor::addControl(int kind, 
+juce::Component* LivecutAudioProcessorEditor::addControl(int kind, 
                                              int paramId, 
                                              int row, 
                                              int col, 
@@ -155,6 +166,7 @@ void LivecutAudioProcessorEditor::addControl(int kind,
     addAndMakeVisible(pControl);
     pControl->setBounds(x, y, width, height);
   }
+  return pControl;
 }
 
 void LivecutAudioProcessorEditor::paintOverChildren (Graphics& g)
@@ -172,29 +184,6 @@ void LivecutAudioProcessorEditor::paint (Graphics& g)
 {
   g.fillAll (Colours::lightgrey);
   
-  // grid
-  for(uint col=0; col<24; ++col)
-  {
-    int x = 10+col*(20+10);
-    
-    g.setColour(Colours::black);
-    g.drawText(String(col), Rectangle<int>(x, 0, 20, getHeight()), Justification::topLeft, false);
-    
-    g.setColour(Colours::red.withAlpha(0.1f));
-    g.fillRect(x, 0, 20, getHeight());
-  }
-  
-  for(uint row=0; row<16; ++row)
-  {
-    int y = 10+row*(20+10);
-    
-    g.setColour(Colours::black);
-    g.drawText(String(row), Rectangle<int>(0, y, getWidth(), 20), Justification::topLeft, false);
-    
-    g.setColour(Colours::red.withAlpha(0.1f));
-    g.fillRect(0, y, getWidth(), 20);
-  }
-    
   g.setColour(Colours::black);
   g.setFont(juce::Font(20.0f, juce::Font::bold));
 
