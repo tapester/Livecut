@@ -376,6 +376,8 @@ void LivecutAudioProcessor::Process(float* const* inputs,float* const* outputs, 
 	double tempo = info.bpm;		// in bpm
 	double numerator = double(info.timeSigNumerator);		// time signature
 	double denominator = double(info.timeSigDenominator);
+  if(numerator<=0 || denominator<=0) // host sent no usable time signature
+    numerator = denominator = 4;
 	double ppqduration = ((double)size/sampleRate) * (tempo/60.0); //duration of the block
 	double divPerSample	= (double(div)/double(numerator))*ppqduration*(denominator/4.0)/double(size);
 	double position	= (double(div)/double(numerator)) * ppqPos * (denominator/4.0);

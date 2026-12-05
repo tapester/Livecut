@@ -676,7 +676,10 @@ void	BBCutter::SetTimeInfos(double bpm,double num,double den,double srate)
     changed = true;
   }
   if(changed)
+  {
+    beatsPerBar=4.0*numerator/denominator;
     UpdateRates();
+  }
 }
 
 void	BBCutter::UpdateRates()
@@ -724,7 +727,7 @@ void	BBCutter::Unit(long bar, long sd)
 
 void	BBCutter::SetPosition(long bar, long sd)
 {
-  const long delta = sd - (unitsdone % long(UnitsPerBar(subdiv,numerator,denominator)));
+  const long delta = sd - (unitsdone % subdiv); // a bar is subdiv steps, as in Process()
   unitsinsideblock += delta;
   unitsdone += delta;
   Unit(bar,sd);
