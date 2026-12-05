@@ -29,8 +29,6 @@
             file="Source/LivecutProcessor.cpp"/>
       <FILE id="pTexkK" name="LivecutProcessor.h" compile="0" resource="0"
             file="Source/LivecutProcessor.h"/>
-      <FILE id="MGj0uv" name="SQPAmp.h" compile="0" resource="0" file="Source/SQPAmp.h"/>
-      <FILE id="lOrbpS" name="SQPAmp.cpp" compile="1" resource="0" file="Source/SQPAmp.cpp"/>
       <FILE id="eqqpbO" name="DelayLine.h" compile="0" resource="0" file="Source/DelayLine.h"/>
       <FILE id="LDHRFH" name="DelayLine.cpp" compile="1" resource="0" file="Source/DelayLine.cpp"/>
       <FILE id="AJDHzT" name="LivecutLookAndFeel.cpp" compile="1" resource="0"

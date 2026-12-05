@@ -21,10 +21,10 @@
 #define LIVECUT_PROCESSOR_H
 
 #include <JuceHeader.h>
+#include <climits>
 #include "BBCutter.h"
 #include "BitCrusher.h"
 #include "Comb.h"
-#include "SQPAmp.h"
 #include "Params.h"
 
 class LivecutAudioProcessor  : public AudioProcessor
@@ -77,14 +77,14 @@ private:
 	IntSetParam	subdiv;
   AutoParam activity, minamp, maxamp, minpan, maxpan, mindetune, maxdetune, dutycycle, filldutycycle, seed, minbits, maxbits, crusherswitch;
   PowerParam minfreq, maxfreq, fade;
-	AutoParam	combmindelay, combmaxdelay, combfeedback, combswitch, sqpampswitch;
+	AutoParam	combmindelay, combmaxdelay, combfeedback, combswitch;
   EnumParam strategy, combtype;
   
   LivePlayer player;
 	BitCrusher crusher;
 	Comb comb;
-	SQPAmp sqpamp;
 	BBCutter bbcutter;
+  long lastStep = LONG_MIN; // kept across blocks, so a step starting on a block boundary is seen
 };
 
 #endif  

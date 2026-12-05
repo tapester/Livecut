@@ -40,8 +40,7 @@ target_sources(Livecut PRIVATE
   Source/ParamButton.cpp
   Source/ParamLabel.cpp
   Source/ParamSlider.cpp
-  Source/Params.cpp
-  Source/SQPAmp.cpp)
+  Source/Params.cpp)
 
 target_compile_definitions(Livecut PUBLIC
   JUCE_WEB_BROWSER=0
@@ -55,3 +54,8 @@ target_compile_definitions(Livecut PUBLIC
 target_link_libraries(Livecut
   PRIVATE juce::juce_audio_utils
   PUBLIC juce::juce_recommended_config_flags)
+
+enable_testing()
+add_executable(bbcutter_test tests/bbcutter_test.cpp Source/BBCutter.cpp)
+target_include_directories(bbcutter_test PRIVATE Source)
+add_test(NAME bbcutter COMMAND bbcutter_test)
