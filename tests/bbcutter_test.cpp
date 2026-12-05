@@ -3,6 +3,15 @@
 
 int main()
 {
+  // a draw equal to the weight total (all zero forces it) must not read past the table
+  long values[] = {1, 2, 99};
+  double weights[] = {0, 0};
+  if(Math::wchoose(values, weights, 2) != 2)
+  {
+    std::printf("wchoose read past the end of its table\n");
+    return 1;
+  }
+
   LivePlayer player;
   BBCutter cutter(player);
 

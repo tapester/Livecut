@@ -55,7 +55,7 @@ struct Math
     
     double v = randomfloat(0.0,cumsum.back());
     long index;
-    for(index=0;index<size;++index)
+    for(index=0;index<size-1;++index)
       if(v<cumsum[index])
         break;
     return values[index];

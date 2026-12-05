@@ -402,20 +402,13 @@ void LivecutAudioProcessor::Process(float* const* inputs,float* const* outputs, 
 		if(info.isPlaying && step!=lastStep)
 		{
 			bbcutter.SetPosition(measure,positionInMeasure);
-			sqpamp.OnSemiQuaver((16*positionInMeasure)/div);
 		}
-    
-		//if(semiquaverpositionInMeasure!=oldsemiquaverpositionInMeasure)
-		//{
-		//	sqpamp.OnSemiQuaver(semiquaverpositionInMeasure);
-		//}
     
     float l=0.f;
     float r=0.f;
     player.tick(l,r,inL[i],inR[i]);
 		crusher.tick(l,r,l,r);
 		comb.tick(l,r,l,r);
-		//sqpamp.tick(l,r,l,r);
     outL[i] = l;
     outR[i] = r;		
 		lastStep = step;

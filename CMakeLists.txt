@@ -40,8 +40,7 @@ target_sources(Livecut PRIVATE
   Source/ParamButton.cpp
   Source/ParamLabel.cpp
   Source/ParamSlider.cpp
-  Source/Params.cpp
-  Source/SQPAmp.cpp)
+  Source/Params.cpp)
 
 target_compile_definitions(Livecut PUBLIC
   JUCE_WEB_BROWSER=0
