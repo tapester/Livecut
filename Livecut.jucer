@@ -9,7 +9,7 @@
               pluginAUExportPrefix="LivecutAU" pluginAUViewClass="LivecutAU_V1"
               pluginRTASCategory="" aaxIdentifier="com.yourcompany.Livecut"
               pluginAAXCategory="AAX_ePlugInCategory_Dynamics" jucerVersion="3.1.0"
-              companyName="Smarteletronix" buildVST3="0" buildRTAS="0" buildAAX="0"
+              companyName="Smartelectronix" buildVST3="0" buildRTAS="0" buildAAX="0"
               includeBinaryInAppConfig="1" companyWebsite="http://mdsp.smartelectronix.com/">
   <MAINGROUP id="PNF3Wt" name="Livecut">
     <GROUP id="{07E24D07-079A-4725-9428-F97F07068D56}" name="Source">
@@ -83,26 +83,6 @@
         <MODULEPATH id="juce_audio_basics" path="../JUCE/modules"/>
       </MODULEPATHS>
     </XCODE_MAC>
-    <VS2005 targetFolder="Builds/VisualStudio2005" libraryType="1" vstFolder="..\vstsdk2.4">
-      <CONFIGURATIONS>
-        <CONFIGURATION name="Debug" winWarningLevel="4" generateManifest="1" isDebug="1"
-                       optimisation="1" targetName="Livecut"/>
-        <CONFIGURATION name="Release" winWarningLevel="4" generateManifest="1" isDebug="0"
-                       optimisation="2" targetName="Livecut"/>
-      </CONFIGURATIONS>
-      <MODULEPATHS>
-        <MODULEPATH id="juce_gui_extra" path="../JUCE/modules"/>
-        <MODULEPATH id="juce_gui_basics" path="../JUCE/modules"/>
-        <MODULEPATH id="juce_gui_audio" path="../JUCE/modules"/>
-        <MODULEPATH id="juce_graphics" path="../JUCE/modules"/>
-        <MODULEPATH id="juce_events" path="../JUCE/modules"/>
-        <MODULEPATH id="juce_data_structures" path="../JUCE/modules"/>
-        <MODULEPATH id="juce_core" path="../JUCE/modules"/>
-        <MODULEPATH id="juce_audio_processors" path="../JUCE/modules"/>
-        <MODULEPATH id="juce_audio_plugin_client" path="../JUCE/modules"/>
-        <MODULEPATH id="juce_audio_basics" path="../JUCE/modules"/>
-      </MODULEPATHS>
-    </VS2005>
     <VS2012 targetFolder="Builds/VisualStudio2012" vstFolder="..\vstsdk2.4">
       <CONFIGURATIONS>
         <CONFIGURATION name="Debug" winWarningLevel="4" generateManifest="1" winArchitecture="32-bit"
