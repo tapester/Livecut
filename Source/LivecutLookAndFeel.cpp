@@ -96,7 +96,7 @@ static void createRoundedPath (Path& p,
 //------------------------------------------------------------------------------
 LivecutLookAndFeel::LivecutLookAndFeel()
 {
-  static const int standardColours[] =
+  static const uint32 standardColours[] =
   {
     PopupMenu::highlightedBackgroundColourId,   Colours::royalblue.getARGB(),
     PopupMenu::highlightedTextColourId,         0xffffffff,
@@ -123,16 +123,16 @@ LivecutLookAndFeel::LivecutLookAndFeel()
   };
   
   for (int i = 0; i < numElementsInArray (standardColours); i += 2)
-    setColour (standardColours [i], Colour(standardColours [i + 1]));    
+    setColour ((int) standardColours [i], Colour(standardColours [i + 1]));    
 }
 
 LivecutLookAndFeel& LivecutLookAndFeel::getInstance()
 {
-  static ScopedPointer<LivecutLookAndFeel> lnf;
+  static std::unique_ptr<LivecutLookAndFeel> lnf;
 
   if(!lnf.get())
   {
-    lnf = new LivecutLookAndFeel();
+    lnf.reset(new LivecutLookAndFeel());
   }
   
   return *lnf.get();

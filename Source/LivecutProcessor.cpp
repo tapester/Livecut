@@ -23,8 +23,30 @@
 
 using std::mem_fun;
 
+// exposes one Param to the host; value changes still go through Param and its functor
+class ParamAdapter : public AudioProcessorParameterWithID
+{
+public:
+  ParamAdapter(Param &p)
+  : AudioProcessorParameterWithID(ParameterID(p.GetName(), 1), p.GetName())
+  , param(p)
+  , def(p.GetNormalized())
+  {}
+  float getValue() const override { return param.GetNormalized(); }
+  void setValue(float v) override { param.SetFromNormalized(v); }
+  float getDefaultValue() const override { return def; }
+  // shortcut: Param can only format its current value, so every value shows that; format per value if a host needs it
+  String getText(float, int) const override { return String(param.GetDisplay()); }
+  float getValueForText(const String&) const override { return getValue(); }
+private:
+  Param &param;
+  const float def;
+};
+
 LivecutAudioProcessor::LivecutAudioProcessor()
-: bbcutter(player)
+: AudioProcessor(BusesProperties().withInput("Input", AudioChannelSet::stereo())
+                                  .withOutput("Output", AudioChannelSet::stereo()))
+, bbcutter(player)
 {
 	bbcutter.RegisterListener(&crusher);
 	bbcutter.RegisterListener(&comb);
@@ -207,7 +229,10 @@ LivecutAudioProcessor::LivecutAudioProcessor()
             );
   
   for(ParamMap::iterator it = params.begin(); it != params.end(); ++it)
+  {
     it->second->TellListeners();
+    addParameter(new ParamAdapter(*it->second)); // tags run 0..n-1, so index == tag
+  }
 }
 
 LivecutAudioProcessor::~LivecutAudioProcessor()
@@ -222,44 +247,6 @@ void LivecutAudioProcessor::AddParameter(Param &param)
 const String LivecutAudioProcessor::getName() const
 {
   return JucePlugin_Name;
-}
-
-int LivecutAudioProcessor::getNumParameters()
-{
-  return params.size();
-}
-
-float LivecutAudioProcessor::getParameter (int index)
-{
-  if(params.count(index))
-    return params[index]->GetNormalized();
-  else
-    return 0.f;
-}
-
-void LivecutAudioProcessor::setParameter (int index, float newValue)
-{
-  if(!params.count(index))
-    return;
-  
-  Param *p = params[index];
-  p->SetFromNormalized(newValue);
-}
-
-const String LivecutAudioProcessor::getParameterName (int index)
-{
-  if(params.count(index))
-    return String(params[index]->GetName().c_str());	
-  
-  return String::empty;
-}
-
-const String LivecutAudioProcessor::getParameterText (int index)
-{
-  if(params.count(index))
-    return String(params[index]->GetDisplay().c_str());	
-  
-  return String::empty;
 }
 
 const String LivecutAudioProcessor::getInputChannelName (int channelIndex) const
@@ -305,9 +292,16 @@ bool LivecutAudioProcessor::silenceInProducesSilenceOut() const
   return false;
 }
 
+bool LivecutAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
+{
+  // Process() always reads and writes two channels
+  return layouts.getMainInputChannelSet() == AudioChannelSet::stereo()
+      && layouts.getMainOutputChannelSet() == AudioChannelSet::stereo();
+}
+
 int LivecutAudioProcessor::getNumPrograms()
 {
-  return 0;
+  return 1;
 }
 
 int LivecutAudioProcessor::getCurrentProgram()
@@ -321,7 +315,7 @@ void LivecutAudioProcessor::setCurrentProgram (int index)
 
 const String LivecutAudioProcessor::getProgramName (int index)
 {
-  return String::empty;
+  return String();
 }
 
 void LivecutAudioProcessor::changeProgramName (int index, const String& newName)
@@ -349,8 +343,8 @@ void LivecutAudioProcessor::processBlock (AudioSampleBuffer& buffer, MidiBuffer&
 {
   // This is the place where you'd normally do the guts of your plugin's
   // audio processing...
-  Process(buffer.getArrayOfChannels(), 
-          buffer.getArrayOfChannels(), 
+  Process(buffer.getArrayOfWritePointers(), 
+          buffer.getArrayOfWritePointers(), 
           buffer.getNumSamples());
   
   // In case we have more outputs than inputs, we'll clear any output
@@ -362,7 +356,7 @@ void LivecutAudioProcessor::processBlock (AudioSampleBuffer& buffer, MidiBuffer&
   }
 }
 
-void LivecutAudioProcessor::Process(float **inputs,float **outputs, const long size)
+void LivecutAudioProcessor::Process(float* const* inputs,float* const* outputs, const long size)
 {
 	float *outL			= outputs[0];
 	float *outR			= outputs[1];
@@ -495,23 +489,22 @@ AudioProcessorEditor* LivecutAudioProcessor::createEditor()
 void LivecutAudioProcessor::getStateInformation (MemoryBlock& destData)
 {
   XmlElement xml("LIVECUT");
-  for(int i=0; i<getNumParameters(); ++i)
-    xml.setAttribute(getParameterName(i), (double)getParameter(i));
+  for(auto *p : getParameters())
+    xml.setAttribute(p->getName(64), (double)p->getValue());
   copyXmlToBinary(xml, destData);
 }
 
 void LivecutAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
-  ScopedPointer<XmlElement> xml(getXmlFromBinary(data, sizeInBytes));
+  auto xml = (getXmlFromBinary(data, sizeInBytes));
   if(xml == nullptr || !xml->hasTagName("LIVECUT")) return;
   
-  for(int i=0; i<getNumParameters(); ++i)
+  for(auto *p : getParameters())
   {
-    const String name = getParameterName(i);
-    const float v = (float)xml->getDoubleAttribute(name, getParameter(i));
+    const float v = (float)xml->getDoubleAttribute(p->getName(64), p->getValue());
     // NaN would pass Param::Clip and index past the enum tables
     if(v >= 0.f && v <= 1.f)
-      setParameter(i, v);
+      p->setValueNotifyingHost(v);
   }
   updateHostDisplay(); // refreshes an open editor
 }

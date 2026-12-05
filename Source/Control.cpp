@@ -34,12 +34,12 @@ Control::~Control()
 
 void Control::setParameter(const float val)
 {
-  mEffect.setParameterNotifyingHost(mParamId, val);
+  mEffect.getParameters()[mParamId]->setValueNotifyingHost(val);
 }
 
 float Control::getParameter()
 {
-  return mEffect.getParameter(mParamId);
+  return mEffect.getParameters()[mParamId]->getValue();
 }
 
 void Control::audioProcessorParameterChanged (AudioProcessor* processor,
@@ -49,7 +49,7 @@ void Control::audioProcessorParameterChanged (AudioProcessor* processor,
   triggerAsyncUpdate();
 }
 
-void Control::audioProcessorChanged (AudioProcessor* processor)
+void Control::audioProcessorChanged (AudioProcessor* processor, const ChangeDetails&)
 {
   triggerAsyncUpdate();
 }

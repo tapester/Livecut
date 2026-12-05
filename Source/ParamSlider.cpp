@@ -40,7 +40,7 @@ void ParamSlider::valueChanged()
 
 void ParamSlider::refresh()
 {
-  const double x = mEffect.getParameter(mParamId);
+  const double x = getParameter();
   
   if(x != getValue())
   {
