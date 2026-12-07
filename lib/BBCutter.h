@@ -86,6 +86,9 @@ enum CutId
   kCutProc11=0,
   kWarpCut,
   kSQPusher,
+  kBeatAccent,
+  kMotifVariation,
+  kCallResponse,
   kAll,
   kNumCutProcs
 };
@@ -200,6 +203,48 @@ private:
   bool fill;
   long fillnumber,fillpos;
   CutSequence cs;
+};
+
+class BeatAccentCutProc : public CutProc
+{
+public:
+  BeatAccentCutProc() : accentStrength(0.7f), syncopation(0.2f) {}
+  void SetAccentStrength(float v) { accentStrength = v; }
+  void SetSyncopation(float v) { syncopation = v; }
+  void ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinblock,
+                  long unitsdone, long totalunits, long subdiv, double spu);
+private:
+  float accentStrength, syncopation;
+};
+
+class MotifVariationCutProc : public CutProc
+{
+public:
+  MotifVariationCutProc() : motifLength(4), variationAmount(0.25f), repeatCount(2) {}
+  void SetMotifLength(long v) { motifLength = std::max(1L, std::min(v, 8L)); }
+  void SetVariationAmount(float v) { variationAmount = v; }
+  void SetRepeatCount(long v) { repeatCount = std::max(1L, std::min(v, 8L)); }
+  void ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinblock,
+                  long unitsdone, long totalunits, long subdiv, double spu);
+private:
+  long motifLength, repeatCount, activeGroup {-1};
+  float variationAmount;
+  std::vector<bool> motif, activeMotif;
+};
+
+class CallResponseCutProc : public CutProc
+{
+public:
+  CallResponseCutProc() : patternLength(4), responseChange(0.5f), alternateEvery(1) {}
+  void SetPatternLength(long v) { patternLength = std::max(1L, std::min(v, 8L)); }
+  void SetResponseChange(float v) { responseChange = v; }
+  void SetAlternateEvery(long v) { alternateEvery = std::max(1L, std::min(v, 8L)); }
+  void ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinblock,
+                  long unitsdone, long totalunits, long subdiv, double spu);
+private:
+  long patternLength, alternateEvery;
+  float responseChange;
+  std::vector<bool> callPattern, responsePattern;
 };
 
 //-------------------------------------------------------------------------------
@@ -377,6 +422,14 @@ public:
 	void	SetRitardChance(float chance);
 	void	SetAccel(float v);
   void	SetActivity(float v);
+  void SetAccentStrength(float v);
+  void SetSyncopation(float v);
+  void SetMotifLength(long v);
+  void SetVariationAmount(float v);
+  void SetRepeatCount(long v);
+  void SetPatternLength(long v);
+  void SetResponseChange(float v);
+  void SetAlternateEvery(long v);
   void	SetFade(float v);
   void	SetMinPhraseLength(long v);
 	void	SetMaxPhraseLength(long v);
@@ -420,6 +473,9 @@ private:
 	CutProc11 cutproc11;
 	WarpCutProc warpcutproc;
 	SQPusherCutProc sqpusher;
+	BeatAccentCutProc beatAccent;
+	MotifVariationCutProc motifVariation;
+	CallResponseCutProc callResponse;
 	CutProc	*strategy;
   std::vector<CutProc *> procs;
 	ListenerManager listenermanager;

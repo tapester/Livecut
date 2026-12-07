@@ -66,6 +66,14 @@ struct Kernel : BBCutListener
 	void setRitard (double value) { bbcutter.SetRitardChance (value); }
 	void setSpeed (double value) { bbcutter.SetAccel (value); }
 	void setActivity (double value) { bbcutter.SetActivity (value); }
+	void setAccentStrength (double value) { bbcutter.SetAccentStrength (value); }
+	void setSyncopation (double value) { bbcutter.SetSyncopation (value); }
+	void setMotifLength (int32_t value) { bbcutter.SetMotifLength (value); }
+	void setVariationAmount (double value) { bbcutter.SetVariationAmount (value); }
+	void setRepeatCount (int32_t value) { bbcutter.SetRepeatCount (value); }
+	void setPatternLength (int32_t value) { bbcutter.SetPatternLength (value); }
+	void setResponseChange (double value) { bbcutter.SetResponseChange (value); }
+	void setAlternateEvery (int32_t value) { bbcutter.SetAlternateEvery (value); }
 	void setBitcrusher (bool state) { crusher.SetOn (state); }
 	void setMinBits (int32_t bits) { crusher.SetMinBits (bits); }
 	void setMaxBits (int32_t bits) { crusher.SetMaxBits (bits); }

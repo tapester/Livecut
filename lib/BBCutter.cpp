@@ -464,6 +464,117 @@ void SQPusherCutProc::ChooseCuts(std::vector<CutInfo> &cuts,
   }
 }
 
+void BeatAccentCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinblock,
+                                  long unitsdone, long totalunits, long subdiv, double spu)
+{
+  const long unitsleft = totalunits - unitsdone;
+  const long unitInBar = unitsdone % subdiv;
+  const long beat = unitInBar * 4 / subdiv;
+  const bool accentedBeat = (beat == 0 || beat == 2);
+  const float probability = accentedBeat ? accentStrength : syncopation;
+  const bool split = Math::randomfloat(0.f, 1.f) < probability;
+  const long nextBeatUnit = ((beat + 1) * subdiv + 3) / 4;
+  unitsinblock = std::min(nextBeatUnit - unitInBar, unitsleft);
+
+  long first = unitsinblock;
+  if (split && unitsinblock > 1)
+    first = std::max(1L, unitsinblock / 2);
+  const long second = unitsinblock - first;
+  cuts.resize(second > 0 ? 2 : 1);
+
+  cuts[0].size = long(first * spu);
+  cuts[0].length = long(cuts[0].size * dutycycle);
+  cuts[0].amp = Math::randomfloat(minamp, maxamp);
+  if (second > 0)
+  {
+    cuts[1].size = long(second * spu);
+    cuts[1].length = long(cuts[1].size * dutycycle);
+    cuts[1].amp = Math::randomfloat(minamp, maxamp);
+  }
+}
+
+void MotifVariationCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinblock,
+                                      long unitsdone, long totalunits, long subdiv, double spu)
+{
+  const long unitInBar = unitsdone % subdiv;
+  const long beat = unitInBar * 4 / subdiv;
+  const long nextBeatUnit = ((beat + 1) * subdiv + 3) / 4;
+  unitsinblock = std::min(nextBeatUnit - unitInBar, totalunits - unitsdone);
+
+  const long totalBeat = unitsdone * 4 / subdiv;
+  const long cycle = totalBeat / motifLength;
+  const long group = cycle / repeatCount;
+  if (unitsdone == 0 || motif.size() != static_cast<size_t>(motifLength))
+  {
+    motif.resize(motifLength);
+    for (auto &split : motif)
+      split = Math::randomfloat(0.f, 1.f) < 0.5f;
+    activeMotif = motif;
+    activeGroup = 0;
+  }
+  if (group != activeGroup)
+  {
+    activeMotif = motif;
+    for (auto &split : activeMotif)
+      if (Math::randomfloat(0.f, 1.f) < variationAmount)
+        split = !split;
+    activeGroup = group;
+  }
+
+  const bool split = activeMotif[totalBeat % motifLength] && unitsinblock > 1;
+  const long first = split ? std::max(1L, unitsinblock / 2) : unitsinblock;
+  const long second = unitsinblock - first;
+  cuts.resize(second > 0 ? 2 : 1);
+  cuts[0].size = long(first * spu);
+  cuts[0].length = long(cuts[0].size * dutycycle);
+  cuts[0].amp = Math::randomfloat(minamp, maxamp);
+  if (second > 0)
+  {
+    cuts[1].size = long(second * spu);
+    cuts[1].length = long(cuts[1].size * dutycycle);
+    cuts[1].amp = Math::randomfloat(minamp, maxamp);
+  }
+}
+
+void CallResponseCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinblock,
+                                     long unitsdone, long totalunits, long subdiv, double spu)
+{
+  const long unitInBar = unitsdone % subdiv;
+  const long beat = unitInBar * 4 / subdiv;
+  const long nextBeatUnit = ((beat + 1) * subdiv + 3) / 4;
+  unitsinblock = std::min(nextBeatUnit - unitInBar, totalunits - unitsdone);
+
+  if (unitsdone == 0 || callPattern.size() != static_cast<size_t>(patternLength))
+  {
+    callPattern.resize(patternLength);
+    responsePattern.resize(patternLength);
+    for (size_t i = 0; i < callPattern.size(); ++i)
+    {
+      callPattern[i] = Math::randomfloat(0.f, 1.f) < 0.5f;
+      responsePattern[i] = Math::randomfloat(0.f, 1.f) < responseChange
+          ? !callPattern[i] : callPattern[i];
+    }
+  }
+
+  const long bar = unitsdone / subdiv;
+  const bool response = (bar / alternateEvery) % 2 != 0;
+  const long beatInPhrase = unitsdone * 4 / subdiv;
+  const bool split = (response ? responsePattern : callPattern)[beatInPhrase % patternLength]
+      && unitsinblock > 1;
+  const long first = split ? std::max(1L, unitsinblock / 2) : unitsinblock;
+  const long second = unitsinblock - first;
+  cuts.resize(second > 0 ? 2 : 1);
+  cuts[0].size = long(first * spu);
+  cuts[0].length = long(cuts[0].size * dutycycle);
+  cuts[0].amp = Math::randomfloat(minamp, maxamp);
+  if (second > 0)
+  {
+    cuts[1].size = long(second * spu);
+    cuts[1].length = long(cuts[1].size * dutycycle);
+    cuts[1].amp = Math::randomfloat(minamp, maxamp);
+  }
+}
+
 //-------------------------------------------------------------------------------
 
 ListenerManager::ListenerManager()	{}
@@ -600,6 +711,9 @@ BBCutter::BBCutter(LivePlayer &player)
   procs.push_back(&cutproc11);
   procs.push_back(&warpcutproc);
   procs.push_back(&sqpusher);
+  procs.push_back(&beatAccent);
+  procs.push_back(&motifVariation);
+  procs.push_back(&callResponse);
   
   player.SetListenerManager(&listenermanager);
 }
@@ -634,6 +748,14 @@ void	BBCutter::SetRegularChance(float chance)  { warpcutproc.SetRegularChance(ch
 void	BBCutter::SetRitardChance(float chance)   { warpcutproc.SetRitardChance(chance);}
 void	BBCutter::SetAccel(float v)               { warpcutproc.SetAccel(v);}
 void	BBCutter::SetActivity(float v)            { sqpusher.SetActivity(v);}
+void BBCutter::SetAccentStrength(float v)       { beatAccent.SetAccentStrength(v);}
+void BBCutter::SetSyncopation(float v)          { beatAccent.SetSyncopation(v);}
+void BBCutter::SetMotifLength(long v)            { motifVariation.SetMotifLength(v);}
+void BBCutter::SetVariationAmount(float v)       { motifVariation.SetVariationAmount(v);}
+void BBCutter::SetRepeatCount(long v)            { motifVariation.SetRepeatCount(v);}
+void BBCutter::SetPatternLength(long v)           { callResponse.SetPatternLength(v);}
+void BBCutter::SetResponseChange(float v)         { callResponse.SetResponseChange(v);}
+void BBCutter::SetAlternateEvery(long v)          { callResponse.SetAlternateEvery(v);}
 void	BBCutter::SetFade(float v)                { player.SetFade( ms2samples(v,sr) );}
 void	BBCutter::SetMinPhraseLength(long v) { for_each(procs.begin(),procs.end(),[&] (auto& proc) {proc->SetMinPhraseLength(v);});}
 void	BBCutter::SetMaxPhraseLength(long v) { for_each(procs.begin(),procs.end(),[&] (auto& proc) {proc->SetMaxPhraseLength(v);});}

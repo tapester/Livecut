@@ -71,6 +71,14 @@ enum class ParameterID
 	Bypass,
 	CutCount,
 	BlockCount,
+	BeatAccentStrength,
+	BeatAccentSyncopation,
+	MotifLength,
+	MotifVariationAmount,
+	MotifRepeatCount,
+	CallPatternLength,
+	CallResponseChange,
+	CallAlternateEvery,
 	ParameterCount
 };
 
@@ -85,8 +93,8 @@ static const constexpr std::array<uint32_t, 7> SubDivValues = {6, 8, 12, 16, 18,
 static const constexpr std::array<const char16_t*, 7> SubDivValueStrings = {
     u"6", u"8", u"12", u"16", u"18", u"24", u"32"};
 
-static const constexpr std::array<const char16_t*, 3> CutProcStrings = {u"CutProc11", u"WarpCut",
-                                                                        u"SQPusher"};
+static const constexpr std::array<const char16_t*, 6> CutProcStrings = {u"CutProc11", u"WarpCut",
+    u"SQPusher", u"Beat Accent", u"Motif + Variation", u"Call + Response"};
 
 static const constexpr std::array<const char16_t*, 2> CombTypeStrings = {u"FeedBack", u"FeedFwd"};
 
@@ -95,8 +103,8 @@ static constexpr std::array<ParamDesc, paramID (ParameterID::ParameterCount)>
     parameterDescriptions = {{
         {u"CutProc",
          0.,
-         [] (auto v) { return normalizedToSteps<double> (2, 0, v); },
-         {StepCount {2}},
+         [] (auto v) { return normalizedToSteps<double> (5, 0, v); },
+         {StepCount {5}},
          CutProcStrings.data ()},
         {u"SubDiv",
          0.,
@@ -177,6 +185,18 @@ static constexpr std::array<ParamDesc, paramID (ParameterID::ParameterCount)>
         {u"Bypass", 0., [] (auto v) { return v > 0.5 ? 1. : 0.; }, {StepCount {1}}},
         {u"CutCount", 0., [] (auto v) { return v; }, {Range {0., 1000.}}},
         {u"BlockCount", 0., [] (auto v) { return v; }, {Range {0., 1000.}}},
+        {u"Accent Strength", 0.7, [] (auto v) { return v; }, {Range {0., 100.}}},
+        {u"Syncopation", 0.2, [] (auto v) { return v; }, {Range {0., 100.}}},
+        {u"Motif Length", 0.375,
+         [] (auto v) { return normalizedToSteps<double> (7, 1, v); }, {StepCount {7, 1}}},
+        {u"Variation Amount", 0.25, [] (auto v) { return v; }, {Range {0., 100.}}},
+        {u"Repeat Count", 0.2,
+         [] (auto v) { return normalizedToSteps<double> (7, 1, v); }, {StepCount {7, 1}}},
+        {u"Call Pattern Length", 0.375,
+         [] (auto v) { return normalizedToSteps<double> (7, 1, v); }, {StepCount {7, 1}}},
+        {u"Response Change", 0.5, [] (auto v) { return v; }, {Range {0., 100.}}},
+        {u"Alternate Every", 0.,
+         [] (auto v) { return normalizedToSteps<double> (7, 1, v); }, {StepCount {7, 1}}},
     }};
 
 //------------------------------------------------------------------------

@@ -1,0 +1,26 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "windows-x64",
+      "displayName": "Windows x64",
+      "generator": "Visual Studio 18 2026",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/../build/windows-x64",
+      "cacheVariables": {
+        "vst3sdk_SOURCE_DIR": {
+          "type": "PATH",
+          "value": "${sourceDir}/../../vst3sdk"
+        },
+        "SMTG_CREATE_PLUGIN_LINK": false
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "windows-x64-release",
+      "configurePreset": "windows-x64",
+      "configuration": "Release"
+    }
+  ]
+}

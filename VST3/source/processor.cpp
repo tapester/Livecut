@@ -444,6 +444,46 @@ void LivecutProcessor::updateKernelParameter (ParamID pid, ParamValue value) noe
 			kernel.setActivity (value);
 			break;
 		}
+		case ParameterID::BeatAccentStrength:
+		{
+			kernel.setAccentStrength (value);
+			break;
+		}
+		case ParameterID::BeatAccentSyncopation:
+		{
+			kernel.setSyncopation (value);
+			break;
+		}
+		case ParameterID::MotifLength:
+		{
+			kernel.setMotifLength (value);
+			break;
+		}
+		case ParameterID::MotifVariationAmount:
+		{
+			kernel.setVariationAmount (value);
+			break;
+		}
+		case ParameterID::MotifRepeatCount:
+		{
+			kernel.setRepeatCount (value);
+			break;
+		}
+		case ParameterID::CallPatternLength:
+		{
+			kernel.setPatternLength (value);
+			break;
+		}
+		case ParameterID::CallResponseChange:
+		{
+			kernel.setResponseChange (value);
+			break;
+		}
+		case ParameterID::CallAlternateEvery:
+		{
+			kernel.setAlternateEvery (value);
+			break;
+		}
 		case ParameterID::Crusher:
 		{
 			kernel.setBitcrusher (value);

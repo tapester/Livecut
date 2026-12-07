@@ -2,9 +2,13 @@ cmake_minimum_required(VERSION 3.14.0)
 
 set(CMAKE_OSX_DEPLOYMENT_TARGET 10.14 CACHE STRING "")
 
-set(vst3sdk_SOURCE_DIR CACHE PATH ../../vst3sdk)
-if(NOT vst3sdk_SOURCE_DIR)
-    message(FATAL_ERROR "Path to VST3 SDK is empty!")
+set(vst3sdk_SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}/../../vst3sdk"
+    CACHE PATH "Path to the VST3 SDK source tree")
+
+if(NOT EXISTS "${vst3sdk_SOURCE_DIR}/CMakeLists.txt")
+    message(FATAL_ERROR
+        "VST3 SDK not found at '${vst3sdk_SOURCE_DIR}'. "
+        "Set -Dvst3sdk_SOURCE_DIR=<path-to-vst3sdk>.")
 endif()
 
 project(Livecut VERSION 1.0.0)

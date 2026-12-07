@@ -202,6 +202,21 @@ auto LivecutController::EditorDelegate::verifyView (CView* view, const UIAttribu
 			cutProcContainers[2] = view;
 			view->registerViewListener (this);
 		}
+		else if (*customViewName == "BeatAccentContainer")
+		{
+			cutProcContainers[3] = view;
+			view->registerViewListener (this);
+		}
+		else if (*customViewName == "MotifVariationContainer")
+		{
+			cutProcContainers[4] = view;
+			view->registerViewListener (this);
+		}
+		else if (*customViewName == "CallResponseContainer")
+		{
+			cutProcContainers[5] = view;
+			view->registerViewListener (this);
+		}
 	}
 	return view;
 }

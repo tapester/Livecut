@@ -68,7 +68,7 @@ struct LivecutController::EditorDelegate
 	ControlVector cutVisualBoxes;
 	ControlVector::iterator cutVisBoxIt {cutVisualBoxes.end ()};
 
-	using CutProcContainerVector = std::array<VSTGUI::CView*, 3>;
+	using CutProcContainerVector = std::array<VSTGUI::CView*, 6>;
 	CutProcContainerVector cutProcContainers;
 
 	std::random_device rd;
