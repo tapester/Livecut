@@ -848,7 +848,7 @@ void	BBCutter::Unit(long bar, long sd)
 
 void	BBCutter::SetPosition(long bar, long sd)
 {
-  const long delta = sd - (unitsdone % long(UnitsPerBar(subdiv,numerator,denominator)));
+  const long delta = sd - (unitsdone % subdiv); // a bar is subdiv steps, as in Kernel::process
   unitsinsideblock += delta;
   unitsdone += delta;
   Unit(bar,sd);

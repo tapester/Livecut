@@ -143,3 +143,9 @@ if(HAVE_LRINTF)
   target_compile_definitions(Livecut PRIVATE HAVE_LRINTF=1)
 endif()
 
+
+enable_testing()
+add_executable(bbcutter_test ../tests/bbcutter_test.cpp)
+target_link_libraries(bbcutter_test PRIVATE lcdsp)
+target_compile_features(bbcutter_test PRIVATE cxx_std_17)
+add_test(NAME bbcutter COMMAND bbcutter_test)

@@ -449,7 +449,6 @@ public:
 	void	UpdateRates();
   
 	inline long	  GetUnitPosition() { return slicestart+unitsinsideblock;}
-	inline double UnitsPerBar(double subdiv,double numerator,double denominator) { return subdiv*numerator/denominator;}
 	inline double BeatsPerSecond(double tempo) { return tempo/60.0;}
 	inline double SamplesPerBeat(double sr,double tempo) { return sr/BeatsPerSecond(tempo);}
 	inline double SamplesPerBar() { return SamplesPerBeat(sr,tempo)*beatsPerBar;}
