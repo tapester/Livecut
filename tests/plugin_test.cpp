@@ -17,6 +17,7 @@ int main ()
 	for (auto id : {ParameterID::CutProc, ParameterID::SubDiv, ParameterID::CombType})
 	{
 		Parameter param (paramID (id), parameterDescriptions[paramID (id)]);
+		CHECK (param.getNormalized () == param.getInfo ().defaultNormalizedValue, "not at default");
 		for (int i = 0; i <= param.getInfo ().stepCount; ++i)
 		{
 			Vst::String128 text;

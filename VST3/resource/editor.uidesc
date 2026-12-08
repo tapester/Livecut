@@ -2699,32 +2699,32 @@
 						"children": {
 							"CTextLabel": {
 								"attributes": {
-									"back-color": "section.back",
+									"back-color": "label.back",
 									"background-offset": "0, 0",
 									"class": "CTextLabel",
 									"default-value": "0.5",
-									"font": "section",
+									"font": "label",
 									"font-antialias": "true",
-									"font-color": "section.text",
-									"frame-color": "section.frame",
+									"font-color": "label.text",
+									"frame-color": "label.frame",
 									"frame-width": "-1",
 									"max-value": "1",
 									"min-value": "0",
 									"mouse-enabled": "true",
 									"opacity": "1",
 									"origin": "5, 65",
-									"round-rect-radius": "8",
+									"round-rect-radius": "6",
 									"shadow-color": "~ RedCColor",
-									"size": "160, 20",
+									"size": "80, 15",
 									"style-3D-in": "false",
 									"style-3D-out": "false",
 									"style-no-draw": "false",
 									"style-no-frame": "false",
 									"style-no-text": "false",
-									"style-round-rect": "true",
+									"style-round-rect": "false",
 									"style-shadow-text": "false",
-									"text-alignment": "left",
-									"text-inset": "10, 0",
+									"text-alignment": "center",
+									"text-inset": "0, 0",
 									"text-rotation": "0",
 									"text-shadow-offset": "1, 1",
 									"title": "Syncopation",
@@ -2953,6 +2953,7 @@
 									"zoom-factor": "10"
 								}
 							}
+}
 },
 					"CTextLabel": {
 						"attributes": {
@@ -4506,8 +4507,7 @@
 								}
 							}
 						}
-					}
-				},
+					},
 					"CLayeredViewContainer": {
 						"attributes": {
 							"background-color": "control.text",
@@ -4848,7 +4848,7 @@
 									"text-inset": "0, 0",
 									"text-rotation": "0",
 									"text-shadow-offset": "1, 1",
-									"title": "Pattern Length",
+									"title": "Length",
 									"transparent": "false",
 									"value-precision": "2",
 									"wants-focus": "false",
@@ -4916,7 +4916,7 @@
 									"text-inset": "0, 0",
 									"text-rotation": "0",
 									"text-shadow-offset": "1, 1",
-									"title": "Response Change",
+									"title": "Change",
 									"transparent": "false",
 									"value-precision": "2",
 									"wants-focus": "false",
@@ -4984,7 +4984,7 @@
 									"text-inset": "0, 0",
 									"text-rotation": "0",
 									"text-shadow-offset": "1, 1",
-									"title": "Alternate Every",
+									"title": "Every",
 									"transparent": "false",
 									"value-precision": "2",
 									"wants-focus": "false",

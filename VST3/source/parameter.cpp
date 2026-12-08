@@ -32,6 +32,7 @@ Parameter::Parameter (ParamID pid, const ParamDesc& desc, int32_t flags) : desc 
 	info.id = pid;
 	info.flags = flags;
 	info.defaultNormalizedValue = desc.defaultNormalized;
+	valueNormalized = desc.defaultNormalized;
 	tstrcpy (info.title, reinterpret_cast<const tchar*> (desc.name));
 	if (auto stepCount = std::get_if<StepCount> (&desc.rangeOrStepCount))
 	{
