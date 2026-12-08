@@ -33,7 +33,6 @@ add_library(lcdsp
 	../lib/DelayLine.h
 	../lib/FirstOrderLowpass.cpp
 	../lib/FirstOrderLowpass.h
-	../lib/Functor.h
 	../lib/FirstOrderLowpass.cpp
 )
 
@@ -139,3 +138,10 @@ target_include_directories(kernel_test PRIVATE source)
 target_link_libraries(kernel_test PRIVATE lcdsp sdk)
 target_compile_features(kernel_test PRIVATE cxx_std_17)
 add_test(NAME kernel COMMAND kernel_test)
+
+add_executable(plugin_test ../tests/plugin_test.cpp source/processor.cpp source/parameter.cpp
+    ${vst3sdk_SOURCE_DIR}/public.sdk/source/common/memorystream.cpp)
+target_include_directories(plugin_test PRIVATE source)
+target_link_libraries(plugin_test PRIVATE lcdsp sdk)
+target_compile_features(plugin_test PRIVATE cxx_std_17)
+add_test(NAME plugin COMMAND plugin_test)

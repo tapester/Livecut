@@ -122,7 +122,7 @@ bool Parameter::fromString (const TChar* string, ParamValue& valueNormalized) co
 		return fromStringFunc (*this, string, valueNormalized);
 	if (desc.stringList)
 	{
-		for (auto index = 0; index < std::get<StepCount> (desc.rangeOrStepCount).value; ++index)
+		for (auto index = 0; index <= std::get<StepCount> (desc.rangeOrStepCount).value; ++index)
 		{
 			if (tstrcmp (string, reinterpret_cast<const tchar*> (desc.stringList[index])) == 0)
 			{

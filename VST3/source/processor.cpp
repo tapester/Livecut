@@ -305,6 +305,7 @@ tresult PLUGIN_API LivecutProcessor::setState (IBStream* state)
 			parameterState[index] = value;
 	}
 
+	parameters = parameterState; // so getState is right before the next process call
 	stateTransfer.transferObject_ui (std::make_unique<ParameterArray> (std::move (parameterState)));
 
 	return kResultOk;
