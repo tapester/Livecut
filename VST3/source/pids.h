@@ -47,10 +47,10 @@ enum class ParameterID
 	MaxPitch,
 	Duty,
 	FillDuty,
-	MaxPhrase,
 	MinPhrase,
-	CutProc11MaxRepeat,
+	MaxPhrase,
 	CutProc11MinRepeat,
+	CutProc11MaxRepeat,
 	CutProc11Stutter,
 	CutProc11Area,
 	WarpCutStraight,
@@ -96,7 +96,7 @@ static const constexpr std::array<const char16_t*, 7> SubDivValueStrings = {
 static const constexpr std::array<const char16_t*, 6> CutProcStrings = {u"CutProc11", u"WarpCut",
     u"SQPusher", u"Beat Accent", u"Motif + Variation", u"Call + Response"};
 
-static const constexpr std::array<const char16_t*, 2> CombTypeStrings = {u"FeedBack", u"FeedFwd"};
+static const constexpr std::array<const char16_t*, 2> CombTypeStrings = {u"FeedFwd", u"FeedBack"};
 
 //------------------------------------------------------------------------
 static constexpr std::array<ParamDesc, paramID (ParameterID::ParameterCount)>

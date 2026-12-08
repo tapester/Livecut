@@ -1,0 +1,42 @@
+#include "dspkernel.h"
+#include <cstdio>
+#include <string_view>
+
+using namespace Livecut;
+
+constexpr std::u16string_view name (ParameterID id) { return parameterDescriptions[paramID (id)].name; }
+static_assert (name (ParameterID::MinPhrase) == u"Min Phrase");
+static_assert (name (ParameterID::MaxPhrase) == u"Max Phrase");
+static_assert (name (ParameterID::CutProc11MinRepeat) == u"CutProc11 Min Repeat");
+static_assert (name (ParameterID::CutProc11MaxRepeat) == u"CutProc11 Max Repeat");
+static_assert (std::u16string_view (CombTypeStrings[Comb::FeedForward]) == u"FeedFwd");
+
+// every SubDiv plays the input most of the time
+int main ()
+{
+	for (auto subDiv : SubDivValues)
+	{
+		Kernel kernel;
+		kernel.setComb (false);
+		kernel.setBitcrusher (false);
+		kernel.setSubDiv (subDiv);
+		Kernel::TimeInfo time;
+		time.playing = true;
+		float in[512], left[512], right[512];
+		std::fill_n (in, 512, 0.5f);
+		long silent = 0;
+		constexpr int blocks = 4000;
+		for (int b = 0; b < blocks; ++b)
+		{
+			time.ppqPos = b * 512 / 44100. * 2; // 120 bpm
+			kernel.process ({in, in}, {left, right}, 512, time);
+			silent += std::count (left, left + 512, 0.f);
+		}
+		if (silent > blocks * 512 / 4)
+		{
+			std::printf ("subdiv %u: mostly silent\n", unsigned (subDiv));
+			return 1;
+		}
+	}
+	return 0;
+}

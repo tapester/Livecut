@@ -146,6 +146,13 @@ endif()
 
 enable_testing()
 add_executable(bbcutter_test ../tests/bbcutter_test.cpp)
+target_include_directories(bbcutter_test PRIVATE ../lib)
 target_link_libraries(bbcutter_test PRIVATE lcdsp)
 target_compile_features(bbcutter_test PRIVATE cxx_std_17)
 add_test(NAME bbcutter COMMAND bbcutter_test)
+
+add_executable(kernel_test ../tests/kernel_test.cpp)
+target_include_directories(kernel_test PRIVATE source)
+target_link_libraries(kernel_test PRIVATE lcdsp sdk)
+target_compile_features(kernel_test PRIVATE cxx_std_17)
+add_test(NAME kernel COMMAND kernel_test)

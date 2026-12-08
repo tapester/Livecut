@@ -250,6 +250,9 @@ tresult PLUGIN_API LivecutProcessor::process (Vst::ProcessData& data)
 tresult PLUGIN_API LivecutProcessor::setupProcessing (Vst::ProcessSetup& newSetup)
 {
 	kernel.setSampleRate (newSetup.sampleRate);
+	// the engine's own defaults differ from the parameters, and the crusher frequencies depend on the rate
+	for (auto index = 0u; index < parameters.size (); ++index)
+		updateKernelParameter (index, parameters[index]);
 	cutCountUpdater->init (newSetup.sampleRate, 30);
 	blockCountUpdater->init (newSetup.sampleRate, 30);
 	if (auto msg = owned (allocateMessage ()))

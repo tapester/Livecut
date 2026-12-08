@@ -44,7 +44,11 @@ struct Kernel : BBCutListener
 	}
 
 	void setCutProc (int32_t index) { bbcutter.SetCutProc (index); }
-	void setSubDiv (int32_t value) { bbcutter.SetSubdiv (value); }
+	void setSubDiv (int32_t value)
+	{
+		subDiv = value;
+		bbcutter.SetSubdiv (value);
+	}
 	void setSeed (int32_t value) { Math::randomseed (value); }
 	void setFade (double ms) { bbcutter.SetFade (ms); }
 	void setMinAmp (double norm) { bbcutter.SetMinAmp (norm); }
