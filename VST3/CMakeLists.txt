@@ -33,11 +33,8 @@ add_library(lcdsp
 	../lib/DelayLine.h
 	../lib/FirstOrderLowpass.cpp
 	../lib/FirstOrderLowpass.h
-	../lib/float_cast.h
 	../lib/Functor.h
 	../lib/FirstOrderLowpass.cpp
-	../lib/SQPAmp.cpp
-	../lib/SQPAmp.h
 )
 
 smtg_add_vst3plugin(Livecut
@@ -129,20 +126,6 @@ elseif(SMTG_WIN)
         )
     endif()
 endif(SMTG_MAC)
-
-include(CheckFunctionExists)
-check_function_exists(lrint HAVE_LRINT)
-if(HAVE_LRINT)
-  target_compile_definitions(lcdsp PRIVATE HAVE_LRINT=1)
-  target_compile_definitions(Livecut PRIVATE HAVE_LRINT=1)
-endif()
-
-check_function_exists(lrintf HAVE_LRINTF)
-if(HAVE_LRINTF)
-  target_compile_definitions(lcdsp PRIVATE HAVE_LRINTF=1)
-  target_compile_definitions(Livecut PRIVATE HAVE_LRINTF=1)
-endif()
-
 
 enable_testing()
 add_executable(bbcutter_test ../tests/bbcutter_test.cpp)

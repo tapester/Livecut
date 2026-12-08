@@ -47,15 +47,11 @@ struct Math
   template<class T>
   static inline T wchoose(T *values,double *weights,long size)
   {
-    std::vector<double> cumsum(size);
-    cumsum[0] = *weights;
-    for(int i=1;i<cumsum.size();++i)
-      cumsum[i] = cumsum[i-1] + weights[i];
-    
-    double v = randomfloat(0.0,cumsum.back());
+    const double v = randomfloat(0.0,std::accumulate(weights,weights+size,0.0));
+    double sum = 0.0;
     long index;
-    for(index=0;index<size;++index)
-      if(v<cumsum[index])
+    for(index=0;index<size-1;++index)
+      if(v<(sum+=weights[index]))
         break;
     return values[index];
   }
@@ -67,6 +63,9 @@ struct Math
 };
 
 static const float pi_4 = atan(1.f);
+
+// more than the largest block of cuts: a stutter has under 8 cuts per step of one bar
+static const int kMaxCuts = 512;
 
 struct CutInfo
 {
@@ -220,7 +219,7 @@ private:
 class MotifVariationCutProc : public CutProc
 {
 public:
-  MotifVariationCutProc() : motifLength(4), variationAmount(0.25f), repeatCount(2) {}
+  MotifVariationCutProc() : motifLength(4), repeatCount(2), variationAmount(0.25f) { motif.reserve(8); activeMotif.reserve(8); }
   void SetMotifLength(long v) { motifLength = std::max(1L, std::min(v, 8L)); }
   void SetVariationAmount(float v) { variationAmount = v; }
   void SetRepeatCount(long v) { repeatCount = std::max(1L, std::min(v, 8L)); }
@@ -235,7 +234,7 @@ private:
 class CallResponseCutProc : public CutProc
 {
 public:
-  CallResponseCutProc() : patternLength(4), responseChange(0.5f), alternateEvery(1) {}
+  CallResponseCutProc() : patternLength(4), alternateEvery(1), responseChange(0.5f) { callPattern.reserve(8); responsePattern.reserve(8); }
   void SetPatternLength(long v) { patternLength = std::max(1L, std::min(v, 8L)); }
   void SetResponseChange(float v) { responseChange = v; }
   void SetAlternateEvery(long v) { alternateEvery = std::max(1L, std::min(v, 8L)); }
@@ -298,13 +297,14 @@ public:
 	LivePlayer();
 	void SetListenerManager(ListenerManager *lm);
   void SetFade(float v);
-  void OnBlock(std::vector<CutInfo> newcuts);
+  void OnBlock(const std::vector<CutInfo> &newcuts);
+  void SetMaxLength(long samples); // allocates: not for the audio thread
 
   inline bool tick(float &outL, float &outR,const float inL,const float inR)
   {
     if(currentcut<cuts.size())
     {
-      if(inputindex<inputbufferL.size()) //store input
+      if(inputindex<buffersize) //store input
       {
         inputbufferL[inputindex] = inL;
         inputbufferR[inputindex] = inR;
@@ -313,8 +313,11 @@ public:
       
       if(readindex<cuts[currentcut].length) //dutycycle on
       {
-        const float l = (*L)[readindex];
-        const float r = (*R)[readindex];
+        const double readpos = readindex*ratio;
+        const long pos = long(readpos);
+        const float frac = float(readpos-pos);
+        const float l = sample(inputbufferL,pos)*(1-frac)+sample(inputbufferL,pos+1)*frac;
+        const float r = sample(inputbufferR,pos)*(1-frac)+sample(inputbufferR,pos+1)*frac;
         //rotation matrix
         const float env = expenv(readindex,fade,cuts[currentcut].length);
         
@@ -346,24 +349,7 @@ public:
         rl = amp * ((pan>0)? 0.f : -sin(pan*2*pi_4));
         rr = amp * ((pan>0)? 1.f :  cos(pan*2*pi_4));
         
-        if(fabs(cuts[currentcut].cents) > 1e-10)
-        {
-          //resample
-          const double ratio = pow(2.f,cuts[currentcut].cents/1200.f);
-          const long sz = std::min(   long(pitchedbufferL.size()),
-                                   (long(double(inputbufferL.size())/ratio)-1));
-          for(int i=0;i<sz;++i)
-          {
-            const long pos = long(float(i)*ratio);
-            const float frac = float(i)*ratio-float(pos);
-            const float a = inputbufferL[pos]*(1-frac)+inputbufferL[pos+1]*frac;
-            const float b = inputbufferR[pos]*(1-frac)+inputbufferR[pos+1]*frac;
-            pitchedbufferL[i] = a;
-            pitchedbufferR[i] = b;
-          }
-          L = &pitchedbufferL;
-          R = &pitchedbufferR;
-        }
+        ratio = pow(2.0,cuts[currentcut].cents/1200.0);
         // tell cut-synchrone effects
         if(listenermanager)
           listenermanager->OnCut(currentcut,cuts.size()); // allow interpolation...
@@ -381,12 +367,15 @@ public:
   }
   
 private:
+  inline float sample(const std::vector<float> &buffer, long pos) const
+  {
+    return pos<buffersize ? buffer[pos] : 0.f;
+  }
+  
 	std::vector<float> inputbufferL;
 	std::vector<float> inputbufferR;
-	std::vector<float> pitchedbufferL;
-	std::vector<float> pitchedbufferR;
-	std::vector<float> *L;
-	std::vector<float> *R;
+  long buffersize; // part of the buffers used by the current block
+  double ratio;    // playback speed of the current cut
   long currentcut;
   long inputindex,readindex;
   float ll,lr,rl,rr;
@@ -479,6 +468,7 @@ private:
   std::vector<CutProc *> procs;
 	ListenerManager listenermanager;
 	LivePlayer	&player;
+  std::vector<CutInfo> cuts;
 };
 
 #endif

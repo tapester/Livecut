@@ -28,6 +28,7 @@
 
 #include <algorithm>
 #include <array>
+#include <climits>
 
 //------------------------------------------------------------------------
 namespace Livecut {
@@ -100,6 +101,8 @@ struct Kernel : BBCutListener
 	void setSampleRate (double rate)
 	{
 		sampleRate = rate;
+		player.SetMaxLength (long (8 * rate));
+		bbcutter.SetSampleRate (rate);
 		crusher.SetSampleRate (rate);
 		comb.SetSampleRate (rate);
 	}
@@ -112,12 +115,16 @@ struct Kernel : BBCutListener
 		double denominator {4};
 		double ppqPos {0};
 		bool playing {false};
-		bool transportChanged {false};
 	};
 
 	std::pair<float, float> process (StereoBuffer inputs, StereoBuffer outputs, uint32_t numSamples,
-	                                 const TimeInfo& timeInfo) noexcept
+	                                 const TimeInfo& hostTime) noexcept
 	{
+		auto timeInfo = hostTime;
+		if (timeInfo.numerator <= 0 || timeInfo.denominator <= 0) // no usable time signature
+			timeInfo.numerator = timeInfo.denominator = 4;
+		if (!timeInfo.playing)
+			lastStep = LONG_MIN; // the next start counts as a new step, even at the same position
 		phraseCount = blockCount = unitCount = cutCount = 0;
 
 		auto numSamplesD = static_cast<double> (numSamples);
@@ -127,15 +134,8 @@ struct Kernel : BBCutListener
 		    subDivNumerator * ppqBlockDuration * (timeInfo.denominator / 4.0) / numSamplesD;
 		auto position = subDivNumerator * timeInfo.ppqPos * (timeInfo.denominator / 4.0);
 		auto ref = 0.0;
-		auto oldPositionInMeasure =
-		    static_cast<int32_t> (std::floor (std::fmod (position - ref, subDiv)));
-		auto oldMeasure = static_cast<int32_t> (std::floor ((position - ref) / subDiv));
-
 		bbcutter.SetTimeInfos (timeInfo.tempo, timeInfo.numerator, timeInfo.denominator,
 		                       sampleRate);
-
-		if (timeInfo.transportChanged && timeInfo.playing)
-			bbcutter.SetPosition (oldMeasure, oldPositionInMeasure);
 
 		std::pair<float, float> peak = {0.f, 0.f};
 
@@ -144,11 +144,10 @@ struct Kernel : BBCutListener
 			int32_t positionInMeasure = int32_t (std::floor (std::fmod (position - ref, subDiv)));
 			int32_t measure = int32_t (std::floor ((position - ref) / subDiv));
 
-			if (positionInMeasure != oldPositionInMeasure)
-			{
+			auto step = static_cast<long> (std::floor (position - ref));
+			if (timeInfo.playing && step != lastStep)
 				bbcutter.SetPosition (measure, positionInMeasure);
-				oldPositionInMeasure = positionInMeasure;
-			}
+			lastStep = step;
 
 			float l = 0.f;
 			float r = 0.f;
@@ -163,7 +162,6 @@ struct Kernel : BBCutListener
 				peak.first = absL;
 			if (absR > peak.second)
 				peak.second = absR;
-			oldMeasure = measure;
 			position += divPerSample;
 		}
 		return peak;
@@ -186,6 +184,7 @@ private:
 	BBCutter bbcutter;
 
 	double sampleRate {44100.};
+	long lastStep {LONG_MIN};
 	uint32_t subDiv {6};
 
 	uint32_t phraseCount {0};

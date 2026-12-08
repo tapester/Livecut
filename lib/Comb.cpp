@@ -45,7 +45,7 @@ void Comb::OnBlock(long bar, long sd)
 
 void Comb::OnCut(long cut, long numcuts)
 {
-  delay = (startdelay + (float(cut)/float(numcuts))*enddelay)*sr/1000.f;
+  delay = (startdelay + (float(cut)/float(numcuts))*(enddelay-startdelay))*sr/1000.f;
   if(type==FeedForward) // feedforward
   {
     dl1.set_delay(delay);

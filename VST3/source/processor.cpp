@@ -221,7 +221,6 @@ tresult PLUGIN_API LivecutProcessor::process (Vst::ProcessData& data)
 		if (processContext->state & Vst::ProcessContext::kProjectTimeMusicValid)
 			timeInfo.ppqPos = processContext->projectTimeMusic;
 		timeInfo.playing = processContext->state & Vst::ProcessContext::kPlaying;
-		timeInfo.transportChanged = false; // TODO: need transport state observer
 	}
 
 	auto peak = kernel.process (inputs, outputs, data.numSamples, timeInfo);
@@ -299,8 +298,11 @@ tresult PLUGIN_API LivecutProcessor::setState (IBStream* state)
 
 	for (auto index = 0u; index < numParametersInState; ++index)
 	{
-		if (!streamer.readDouble (parameterState[index]))
+		double value {};
+		if (!streamer.readDouble (value))
 			return kInternalError;
+		if (value >= 0. && value <= 1.) // NaN or out of range would index past the tables
+			parameterState[index] = value;
 	}
 
 	stateTransfer.transferObject_ui (std::make_unique<ParameterArray> (std::move (parameterState)));

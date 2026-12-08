@@ -20,14 +20,14 @@
 #if !defined(_mDelay_line__)
 #define _mDelay_line__
 
-#include "float_cast.h"
+#include <cmath>
 
 //-------------------------------------------------------
 inline float linear_interpolation(const float* data, unsigned long mask, float pos)
 {
-	auto ipos = lrintf(pos);
-	float frac = float(pos-ipos);
-	return (1.0f-frac)*data[ipos&mask] + frac*data[(ipos+1)&mask];
+	int ipos = static_cast<int>(std::floor(pos));
+	float frac = pos-ipos;
+  return (1.0f-frac)*data[ipos&mask] + frac*data[(ipos+1)&mask];
 }
 
 //-------------------------------------------------------
