@@ -507,7 +507,7 @@ void MotifVariationCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsin
   if (unitsdone == 0 || motif.size() != static_cast<size_t>(motifLength))
   {
     motif.resize(motifLength);
-    for (auto &split : motif)
+    for (auto &&split : motif)
       split = Math::randomfloat(0.f, 1.f) < 0.5f;
     activeMotif = motif;
     activeGroup = 0;
@@ -515,7 +515,7 @@ void MotifVariationCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsin
   if (group != activeGroup)
   {
     activeMotif = motif;
-    for (auto &split : activeMotif)
+    for (auto &&split : activeMotif)
       if (Math::randomfloat(0.f, 1.f) < variationAmount)
         split = !split;
     activeGroup = group;
