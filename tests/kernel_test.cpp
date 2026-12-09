@@ -38,5 +38,31 @@ int main ()
 			return 1;
 		}
 	}
+	// changing SubDiv while playing must not leave a stale phrase that mutes the output
+	{
+		Kernel kernel;
+		kernel.setComb (false);
+		kernel.setBitcrusher (false);
+		kernel.setSubDiv (6);
+		Kernel::TimeInfo time;
+		time.playing = true;
+		float in[512], left[512], right[512];
+		std::fill_n (in, 512, 0.5f);
+		long silent = 0;
+		for (int b = 0; b < 2000; ++b)
+		{
+			if (b == 1000)
+				kernel.setSubDiv (16);
+			time.ppqPos = b * 512 / 44100. * 2;
+			kernel.process ({in, in}, {left, right}, 512, time);
+			if (b >= 1000)
+				silent += std::count (left, left + 512, 0.f);
+		}
+		if (silent > 1000 * 512 / 4)
+		{
+			std::printf ("subdiv change: mostly silent\n");
+			return 1;
+		}
+	}
 	return 0;
 }

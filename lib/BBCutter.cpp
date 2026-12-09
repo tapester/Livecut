@@ -746,7 +746,13 @@ void	BBCutter::SetCutProc(long i)
 
 void	BBCutter::SetBarsInSample(long bars) { barsinsample = bars; UpdateRates(); }
 void	BBCutter::SetTempo(double v) { tempo=v; UpdateRates(); }
-void	BBCutter::SetSubdiv(long v) { subdiv = v; UpdateRates(); }
+void	BBCutter::SetSubdiv(long v)
+{
+  if(v != subdiv) // the running phrase is sized for the old grid: start a new one at the next unit
+    totalunits = unitsdone = unitsinblock = unitsinsideblock = 0;
+  subdiv = v;
+  UpdateRates();
+}
 void	BBCutter::SetStutterChance(float chance)  { cutproc11.SetStutterChance(chance);}
 void	BBCutter::SetStutterArea(float area)      { cutproc11.SetStutterArea(area);}
 void	BBCutter::SetMaxRepeats(long repeats)     { cutproc11.SetMaxRepeats(repeats);}
@@ -840,7 +846,9 @@ void	BBCutter::Block(long bar,long sd)
 
 void	BBCutter::Unit(long bar, long sd)
 {
-  if( totalunits<=0 || unitsdone>=totalunits || unitsdone<0 ) //out of phrase bounds and start of a bar
+  if( totalunits<=0 ) // fresh or reset: phrase right away, wherever we are in the bar
+    Phrase(bar,sd);
+  else if( unitsdone>=totalunits || unitsdone<0 ) //out of phrase bounds and start of a bar
   {
     if(sd == 0)
       Phrase(bar,sd);
