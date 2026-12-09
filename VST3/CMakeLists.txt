@@ -1,6 +1,11 @@
 cmake_minimum_required(VERSION 3.14.0)
 
-set(CMAKE_OSX_DEPLOYMENT_TARGET 10.14 CACHE STRING "")
+# arm64 (Apple silicon) needs macOS 11 at least
+if(CMAKE_OSX_ARCHITECTURES MATCHES "arm64" AND NOT CMAKE_OSX_ARCHITECTURES MATCHES "x86_64")
+    set(CMAKE_OSX_DEPLOYMENT_TARGET 11.0 CACHE STRING "")
+else()
+    set(CMAKE_OSX_DEPLOYMENT_TARGET 10.14 CACHE STRING "")
+endif()
 
 set(vst3sdk_SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}/../../vst3sdk"
     CACHE PATH "Path to the VST3 SDK source tree")
@@ -104,7 +109,6 @@ if(SMTG_MAC)
 	smtg_target_setup_universal_binary(lcdsp)
 	smtg_target_setup_universal_binary(Livecut)
 
-    set(CMAKE_OSX_DEPLOYMENT_TARGET 10.14)
     smtg_target_set_bundle(Livecut
         BUNDLE_IDENTIFIER com.smartelectronix.mdsp.Livecut
         INFOPLIST "${CMAKE_CURRENT_LIST_DIR}/resource/Info.plist" PREPROCESS
