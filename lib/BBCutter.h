@@ -447,6 +447,7 @@ public:
   void	Block(long bar,long sd);
   void	Unit(long bar, long sd);
 	void	SetPosition(long bar, long sd);
+	void	Reset(); // forget the running phrase: the next unit starts a new one
   
 private:
 	// params

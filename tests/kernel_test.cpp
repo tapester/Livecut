@@ -64,5 +64,28 @@ int main ()
 			return 1;
 		}
 	}
+	// a loop shorter than a bar (the playhead keeps jumping back) still produces cuts
+	{
+		Kernel kernel;
+		kernel.setComb (false);
+		kernel.setBitcrusher (false);
+		kernel.setSubDiv (8);
+		Kernel::TimeInfo time;
+		time.playing = true;
+		float in[512], left[512], right[512];
+		std::fill_n (in, 512, 0.5f);
+		long silent = 0;
+		for (int b = 0; b < 2000; ++b)
+		{
+			time.ppqPos = std::fmod (b * 512 / 44100. * 2, 1.); // 1 beat loop at 120 bpm
+			kernel.process ({in, in}, {left, right}, 512, time);
+			silent += std::count (left, left + 512, 0.f);
+		}
+		if (silent > 2000 * 512 / 4)
+		{
+			std::printf ("short loop: mostly silent\n");
+			return 1;
+		}
+	}
 	return 0;
 }

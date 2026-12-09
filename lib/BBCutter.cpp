@@ -748,8 +748,8 @@ void	BBCutter::SetBarsInSample(long bars) { barsinsample = bars; UpdateRates(); 
 void	BBCutter::SetTempo(double v) { tempo=v; UpdateRates(); }
 void	BBCutter::SetSubdiv(long v)
 {
-  if(v != subdiv) // the running phrase is sized for the old grid: start a new one at the next unit
-    totalunits = unitsdone = unitsinblock = unitsinsideblock = 0;
+  if(v != subdiv) // the running phrase is sized for the old grid
+    Reset();
   subdiv = v;
   UpdateRates();
 }
@@ -863,6 +863,11 @@ void	BBCutter::Unit(long bar, long sd)
   unitsdone++;
   
   listenermanager.OnUnit(bar,sd);
+}
+
+void	BBCutter::Reset()
+{
+  totalunits = unitsdone = unitsinblock = unitsinsideblock = 0;
 }
 
 void	BBCutter::SetPosition(long bar, long sd)

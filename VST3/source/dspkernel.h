@@ -29,6 +29,7 @@
 #include <algorithm>
 #include <array>
 #include <climits>
+#include <cmath>
 
 //------------------------------------------------------------------------
 namespace Livecut {
@@ -125,6 +126,12 @@ struct Kernel : BBCutListener
 			timeInfo.numerator = timeInfo.denominator = 4;
 		if (!timeInfo.playing)
 			lastStep = LONG_MIN; // the next start counts as a new step, even at the same position
+		const auto position0 = subDivNumeratorPosition (timeInfo);
+		if (std::abs (position0 - expectedPosition) > 0.5) // playhead jumped (loop wrap, relocate)
+		{
+			bbcutter.Reset ();
+			lastStep = LONG_MIN;
+		}
 		phraseCount = blockCount = unitCount = cutCount = 0;
 
 		auto numSamplesD = static_cast<double> (numSamples);
@@ -164,6 +171,7 @@ struct Kernel : BBCutListener
 				peak.second = absR;
 			position += divPerSample;
 		}
+		expectedPosition = position;
 		return peak;
 	}
 
@@ -173,6 +181,11 @@ struct Kernel : BBCutListener
 	uint32_t getCutCount () const { return cutCount; }
 
 private:
+	double subDivNumeratorPosition (const TimeInfo& t) const
+	{
+		return static_cast<double> (subDiv) / t.numerator * t.ppqPos * (t.denominator / 4.0);
+	}
+
 	void OnPhrase (long bar, long sd) { ++phraseCount; }
 	void OnBlock (long bar, long sd) { ++blockCount; }
 	void OnUnit (long bar, long sd) { ++unitCount; }
@@ -185,6 +198,7 @@ private:
 
 	double sampleRate {44100.};
 	long lastStep {LONG_MIN};
+	double expectedPosition {std::nan ("")}; // where the playhead should be at the next block
 	uint32_t subDiv {6};
 
 	uint32_t phraseCount {0};
