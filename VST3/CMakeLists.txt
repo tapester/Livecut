@@ -11,9 +11,18 @@ set(vst3sdk_SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}/../../vst3sdk"
     CACHE PATH "Path to the VST3 SDK source tree")
 
 if(NOT EXISTS "${vst3sdk_SOURCE_DIR}/CMakeLists.txt")
-    message(FATAL_ERROR
-        "VST3 SDK not found at '${vst3sdk_SOURCE_DIR}'. "
-        "Set -Dvst3sdk_SOURCE_DIR=<path-to-vst3sdk>.")
+    # no SDK next to the repo: download the version this plugin was built and tested with
+    message(STATUS "VST3 SDK not found at '${vst3sdk_SOURCE_DIR}', downloading it")
+    include(FetchContent)
+    FetchContent_Declare(vst3sdk
+        GIT_REPOSITORY https://github.com/steinbergmedia/vst3sdk.git
+        GIT_TAG v3.8.1_build_84
+        GIT_SHALLOW ON)
+    FetchContent_GetProperties(vst3sdk)
+    if(NOT vst3sdk_POPULATED)
+        FetchContent_Populate(vst3sdk)
+    endif()
+    set(vst3sdk_SOURCE_DIR "${vst3sdk_SOURCE_DIR}" CACHE PATH "" FORCE)
 endif()
 
 project(Livecut VERSION 1.0.0)

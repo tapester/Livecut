@@ -8,7 +8,7 @@ The original VST plug-in was written by Remy Muller.
 ### You need:
 
     * cmake
-    * VST SDK 3.7.4
+    * VST SDK 3.8.1 (downloaded by cmake if not found next to the repo, or set -Dvst3sdk_SOURCE_DIR=...)
     * compiler with c++17 support
 
 ### Build:
