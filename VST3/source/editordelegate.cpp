@@ -19,6 +19,7 @@
  */
 
 #include "editordelegate.h"
+#include <algorithm>
 #include "parameter.h"
 #include "pids.h"
 
@@ -65,6 +66,40 @@ public:
 
 private:
 	CColor backcolor {kWhiteCColor};
+};
+
+//------------------------------------------------------------------------
+// the - and + buttons next to a list or stepped value
+class StepButton : public CControl
+{
+public:
+	StepButton (int direction, const Steinberg::Vst::ParameterContainer& params)
+	: CControl ({0, 0, 20, 20}), direction (direction), params (params)
+	{
+	}
+	void draw (CDrawContext*) override { setDirty (false); } // the artwork is in the background
+
+	void onMouseDownEvent (MouseDownEvent& event) override
+	{
+		if (!event.buttonState.isLeft ())
+			return;
+		auto param = params.getParameter (static_cast<Steinberg::Vst::ParamID> (getTag ()));
+		if (!param || param->getInfo ().stepCount == 0)
+			return;
+		auto step = 1.f / param->getInfo ().stepCount;
+		beginEdit ();
+		// the editor gives stepped controls the range 0..stepCount
+		setValueNormalized (std::clamp (static_cast<float> (param->getNormalized ()) + direction * step, 0.f, 1.f));
+		valueChanged ();
+		endEdit ();
+		event.consumed = true;
+	}
+
+	CLASS_METHODS_NOCOPY (StepButton, CControl);
+
+private:
+	int direction;
+	const Steinberg::Vst::ParameterContainer& params;
 };
 
 //------------------------------------------------------------------------
@@ -132,6 +167,12 @@ auto LivecutController::EditorDelegate::createCustomView (UTF8StringPtr name,
 	if (name == std::string_view ("CutVisBox"))
 	{
 		return new CutVisBox;
+	}
+	if (name == std::string_view ("StepMinus") || name == std::string_view ("StepPlus"))
+	{
+		auto button = new StepButton (name == std::string_view ("StepPlus") ? 1 : -1, parameters);
+		button->setListener (editor); // custom views are not wired to the editor automatically
+		return button;
 	}
 	return nullptr;
 }

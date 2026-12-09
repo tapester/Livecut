@@ -76,6 +76,15 @@ if(SMTG_ADD_VSTGUI)
     smtg_target_add_plugin_resources(Livecut
         RESOURCES
             "resource/editor.uidesc"
+            "resource/livecut_bg.png" "resource/livecut_bg_2.0x.png"
+            "resource/livecut_knob.png" "resource/livecut_knob_2.0x.png"
+            "resource/livecut_switch.png" "resource/livecut_switch_2.0x.png"
+            "resource/livecut_cutproc11.png" "resource/livecut_cutproc11_2.0x.png"
+            "resource/livecut_warpcut.png" "resource/livecut_warpcut_2.0x.png"
+            "resource/livecut_sqpusher.png" "resource/livecut_sqpusher_2.0x.png"
+            "resource/livecut_beataccent.png" "resource/livecut_beataccent_2.0x.png"
+            "resource/livecut_motif.png" "resource/livecut_motif_2.0x.png"
+            "resource/livecut_call.png" "resource/livecut_call_2.0x.png"
     )
 endif(SMTG_ADD_VSTGUI)
 # -------------------
@@ -91,6 +100,7 @@ smtg_target_add_plugin_resources (Livecut
 		fonts
     RESOURCES
         resource/Symbola.ttf
+        resource/Michroma.ttf
 )
 
 target_link_libraries(Livecut
