@@ -36,7 +36,8 @@ namespace Livecut {
 struct LivecutController::EditorDelegate
 #if defined(LIVECUT_VSTGUI_SUPPORT) && VSTGUI_NEWER_THAN_4_10
 : public VSTGUI::VST3EditorDelegate,
-  VSTGUI::ViewListenerAdapter
+  VSTGUI::ViewListenerAdapter,
+  VSTGUI::IMouseObserver
 #endif
 {
 #if defined(LIVECUT_VSTGUI_SUPPORT) && VSTGUI_NEWER_THAN_4_10
@@ -52,6 +53,11 @@ struct LivecutController::EditorDelegate
 	Parameter* getParameterByIndex (uint32_t index) const;
 
 	void didOpen (VST3Editor* editor) override;
+	void willClose (VST3Editor* editor) override;
+	// a double click on a slider sets its default value
+	void onMouseEntered (CView*, VSTGUI::CFrame*) override {}
+	void onMouseExited (CView*, VSTGUI::CFrame*) override {}
+	void onMouseEvent (VSTGUI::MouseEvent& event, VSTGUI::CFrame* frame) override;
 	void onZoomChanged (VST3Editor* editor, double newZoom) override;
 	CView* createCustomView (UTF8StringPtr name, const UIAttributes& attributes,
 	                         const IUIDescription* description, VST3Editor* editor) override;

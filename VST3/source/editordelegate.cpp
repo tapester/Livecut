@@ -26,7 +26,9 @@
 #ifdef LIVECUT_VSTGUI_SUPPORT
 #include "vstgui4/vstgui/lib/animation/animations.h"
 #include "vstgui4/vstgui/lib/animation/timingfunctions.h"
+#include "vstgui4/vstgui/lib/cframe.h"
 #include "vstgui4/vstgui/lib/controls/ccontrol.h"
+#include "vstgui4/vstgui/lib/controls/cslider.h"
 #include "vstgui4/vstgui/lib/iviewlistener.h"
 #include "vstgui4/vstgui/uidescription/uiattributes.h"
 #endif
@@ -69,7 +71,18 @@ private:
 };
 
 //------------------------------------------------------------------------
-// the - and + buttons next to a list or stepped value
+// a round knob; the - and + buttons next to a list or stepped value draw their sign on it
+static void drawKnob (CDrawContext* context, CRect r)
+{
+	r.inset (1., 1.);
+	context->setDrawMode (kAntiAliasing);
+	context->setFillColor ({0xee, 0xee, 0xee});
+	context->setFrameColor ({0x55, 0x55, 0x55});
+	context->setLineWidth (1.);
+	context->drawEllipse (r, kDrawFilledAndStroked);
+}
+
+//------------------------------------------------------------------------
 class StepButton : public CControl
 {
 public:
@@ -77,19 +90,40 @@ public:
 	: CControl ({0, 0, 20, 20}), direction (direction), params (params)
 	{
 	}
-	void draw (CDrawContext*) override { setDirty (false); } // the artwork is in the background
+
+	void draw (CDrawContext* context) override
+	{
+		auto r = getViewSize ();
+		drawKnob (context, r);
+		auto c = r.getCenter ();
+		context->setFrameColor ({0x11, 0x11, 0x11});
+		context->setLineWidth (1.6);
+		context->drawLine ({c.x - 4, c.y}, {c.x + 4, c.y});
+		if (direction > 0)
+			context->drawLine ({c.x, c.y - 4}, {c.x, c.y + 4});
+		setDirty (false);
+	}
 
 	void onMouseDownEvent (MouseDownEvent& event) override
 	{
 		if (!event.buttonState.isLeft ())
 			return;
-		auto param = params.getParameter (static_cast<Steinberg::Vst::ParamID> (getTag ()));
-		if (!param || param->getInfo ().stepCount == 0)
-			return;
-		auto step = 1.f / param->getInfo ().stepCount;
 		beginEdit ();
-		// the editor gives stepped controls the range 0..stepCount
-		setValueNormalized (std::clamp (static_cast<float> (param->getNormalized ()) + direction * step, 0.f, 1.f));
+		if (event.clickCount > 1) // double click: back to the default (the first click already stepped)
+			setValue (getDefaultValue ());
+		else
+			step (direction);
+		valueChanged ();
+		endEdit ();
+		event.consumed = true;
+	}
+
+	void onMouseWheelEvent (MouseWheelEvent& event) override
+	{
+		if (event.deltaY == 0.)
+			return;
+		beginEdit ();
+		step (event.deltaY > 0. ? 1 : -1);
 		valueChanged ();
 		endEdit ();
 		event.consumed = true;
@@ -98,8 +132,68 @@ public:
 	CLASS_METHODS_NOCOPY (StepButton, CControl);
 
 private:
+	void step (int dir)
+	{
+		auto param = params.getParameter (static_cast<Steinberg::Vst::ParamID> (getTag ()));
+		if (!param || param->getInfo ().stepCount == 0)
+			return;
+		auto stepSize = 1.f / param->getInfo ().stepCount;
+		// the editor gives stepped controls the range 0..stepCount
+		setValueNormalized (std::clamp (static_cast<float> (param->getNormalized ()) + dir * stepSize, 0.f, 1.f));
+	}
+
 	int direction;
 	const Steinberg::Vst::ParameterContainer& params;
+};
+
+//------------------------------------------------------------------------
+// an on/off switch
+class SwitchView : public CControl
+{
+public:
+	SwitchView (CFontRef font) : CControl ({0, 0, 52, 20}), font (font) {}
+
+	void draw (CDrawContext* context) override
+	{
+		auto on = getValueNormalized () > 0.5f;
+		auto r = getViewSize ();
+		context->setDrawMode (kAntiAliasing);
+		context->setFillColor (on ? CColor (0xf2, 0x9a, 0x12) : CColor (0x99, 0x99, 0x99));
+		if (auto path = owned (context->createRoundRectGraphicsPath (r, r.getHeight () / 2.)))
+			context->drawGraphicsPath (path, CDrawContext::kPathFilled);
+		CRect knob (r.left, r.top, r.left + r.getHeight (), r.bottom);
+		if (on)
+			knob.offset (r.getWidth () - r.getHeight (), 0);
+		drawKnob (context, knob);
+		CRect text (r);
+		if (on)
+			text.right -= r.getHeight () - 2;
+		else
+			text.left += r.getHeight () - 2;
+		context->setFont (font);
+		context->setFontColor (kWhiteCColor);
+		context->drawString (on ? "ON" : "OFF", text, kCenterText);
+		setDirty (false);
+	}
+
+	void onMouseDownEvent (MouseDownEvent& event) override
+	{
+		if (!event.buttonState.isLeft ())
+			return;
+		beginEdit ();
+		if (event.clickCount > 1) // double click: back to the default (the first click already toggled)
+			setValue (getDefaultValue ());
+		else
+			setValueNormalized (getValueNormalized () > 0.5f ? 0.f : 1.f);
+		valueChanged ();
+		endEdit ();
+		event.consumed = true;
+	}
+
+	CLASS_METHODS_NOCOPY (SwitchView, CControl);
+
+private:
+	SharedPointer<CFontDesc> font;
 };
 
 //------------------------------------------------------------------------
@@ -146,10 +240,33 @@ void LivecutController::EditorDelegate::onCutProcChanged (const Parameter& param
 //------------------------------------------------------------------------
 void LivecutController::EditorDelegate::didOpen (VST3Editor* editor)
 {
+	editor->getFrame ()->registerMouseObserver (this);
 	editor->setAllowedZoomFactors (zoomFactors);
 	editor->setZoomFactor (editorZoom);
 	if (auto param = getParameterByIndex (paramID (ParameterID::CutProc)))
 		onCutProcChanged (*param, param->getNormalized ());
+}
+
+//------------------------------------------------------------------------
+void LivecutController::EditorDelegate::willClose (VST3Editor* editor)
+{
+	editor->getFrame ()->unregisterMouseObserver (this);
+}
+
+//------------------------------------------------------------------------
+void LivecutController::EditorDelegate::onMouseEvent (MouseEvent& event, CFrame* frame)
+{
+	auto& down = castMouseDownEvent (event);
+	if (event.type != EventType::MouseDown || !down.buttonState.isLeft () || down.clickCount < 2)
+		return;
+	auto slider = dynamic_cast<CSlider*> (frame->getViewAt (event.mousePosition, GetViewOptions ().deep ()));
+	if (!slider)
+		return;
+	slider->beginEdit ();
+	slider->setValue (slider->getDefaultValue ());
+	slider->valueChanged ();
+	slider->endEdit ();
+	event.consumed = true;
 }
 
 //------------------------------------------------------------------------
@@ -173,6 +290,12 @@ auto LivecutController::EditorDelegate::createCustomView (UTF8StringPtr name,
 		auto button = new StepButton (name == std::string_view ("StepPlus") ? 1 : -1, parameters);
 		button->setListener (editor); // custom views are not wired to the editor automatically
 		return button;
+	}
+	if (name == std::string_view ("Switch"))
+	{
+		auto sw = new SwitchView (description->getFont ("label"));
+		sw->setListener (editor);
+		return sw;
 	}
 	return nullptr;
 }
