@@ -92,6 +92,30 @@ tresult PLUGIN_API LivecutController::initialize (FUnknown* context)
 		param->setCustomToNormalizedFunc (freqToNormFunc);
 	}
 
+	// show units like the original GUI; typed input still parses (scanFloat stops at the unit)
+	const std::pair<ParameterID, const char16_t*> units[] = {
+	    {ParameterID::Fade, u"ms"}, {ParameterID::MinPhrase, u" bar"},
+	    {ParameterID::MaxPhrase, u" bar"}, {ParameterID::CutProc11MinRepeat, u" rep"},
+	    {ParameterID::CutProc11MaxRepeat, u" rep"}, {ParameterID::CrusherMinBits, u"bit"},
+	    {ParameterID::CrusherMaxBits, u"bit"}, {ParameterID::CrusherMinFreq, u"Hz"},
+	    {ParameterID::CrusherMaxFreq, u"Hz"}, {ParameterID::MinPitch, u"cen"},
+	    {ParameterID::MaxPitch, u"cen"}};
+	for (auto& [pid, unit] : units)
+	{
+		if (auto param = static_cast<Parameter*> (parameters.getParameter (paramID (pid))))
+		{
+			param->setCustomToStringFunc (
+			    [unit] (const Parameter& p, Vst::ParamValue norm, Vst::String128 out)
+			    {
+				    UString w (out, str16BufferSize (Vst::String128));
+				    if (!w.printFloat (p.toPlain (norm), 0))
+					    out[0] = 0;
+				    else
+					    tstrcat (out, reinterpret_cast<const Vst::TChar*> (unit));
+			    });
+		}
+	}
+
 	return result;
 }
 

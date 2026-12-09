@@ -27,6 +27,14 @@ int main ()
 		}
 	}
 
+	// a number followed by a unit still parses
+	{
+		Parameter fade (paramID (ParameterID::Fade), parameterDescriptions[paramID (ParameterID::Fade)]);
+		Vst::ParamValue v = -1;
+		const Vst::TChar text[] = {'5', '0', 'm', 's', 0};
+		CHECK (fade.fromString (text, v) && v > 0.49 && v < 0.51, "unit text not parsed");
+	}
+
 	// saving right after loading, with no audio in between, returns what was loaded
 	auto source = owned (new LivecutProcessor);
 	MemoryStream saved, loaded;
