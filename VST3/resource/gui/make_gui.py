@@ -56,6 +56,54 @@ CUTVIS = (D + 5, 370, 130, 50)  # little coloured boxes that flash with each cut
 STEP_TAGS = {}  # filled below
 
 
+# hover text per control tag; the first group is from LiveCut Enhanced, the cut styles after it come from the source
+HELP = {
+    'CutProc': 'Cutting style. CutProc11: classic repeats with stutters. WarpCut: repeats that speed up or slow down. '
+               'SQPusher: Squarepusher-style fills. Beat Accent, Motif + Variation and Call + Response split beats.',
+    'SubDiv': 'Number of subdivisions per bar - the rhythmic grid Livecut cuts to. Higher values slice the audio finer.',
+    'Seed': 'Seed for the random generator. The same seed replays the same sequence of cutting decisions.',
+    'Fade': 'Fade in/out applied to every cut, in milliseconds. Longer fades soften the clicks at cut boundaries.',
+    'MinPhrase': 'Shortest phrase length, in bars. A new cutting pattern is chosen for every phrase.',
+    'MaxPhrase': 'Longest phrase length, in bars. A new cutting pattern is chosen for every phrase.',
+    'Duty': 'How much of each repeat slot is played. Below 100% leaves gaps of silence between repeats, like a gate.',
+    'FillDuty': 'Same as Duty, but for fills - the ornament cuts placed towards the end of a phrase.',
+    'MinAmp': 'Lower bound for the random loudness of each cut.',
+    'MaxAmp': 'Upper bound for the random loudness of each cut.',
+    'MinPan': 'Lower bound for the random stereo position of each cut (-100 = left, +100 = right).',
+    'MaxPan': 'Upper bound for the random stereo position of each cut (-100 = left, +100 = right).',
+    'MinPitch': 'Lower bound for the random pitch shift of each cut, in cents (100 cents = 1 semitone).',
+    'MaxPitch': 'Upper bound for the random pitch shift of each cut, in cents (100 cents = 1 semitone).',
+    'CutProc11MinRepeat': 'Fewest times a cut may be repeated within a block.',
+    'CutProc11MaxRepeat': 'Most times a cut may be repeated within a block.',
+    'CutProc11Stutter': 'Chance of a stutter - a burst of very fast repeats at the end of a phrase.',
+    'CutProc11Area': 'How much of the phrase is open to stutters. Larger values let stutters start earlier.',
+    'WarpCutStraight': 'Chance of playing a block straight through, without warped repeats.',
+    'WarpCutRegular': 'Chance of regular, evenly spaced repeats.',
+    'WarpCutRitard': 'Chance that warped repeats slow down (ritard) instead of speeding up.',
+    'WarpCutSpeed': 'Acceleration factor for warped repeats. Lower values give a more extreme speed-up or slow-down.',
+    'SQPusherActivity': 'Density of fills. Higher values trigger Squarepusher-style fill patterns more often.',
+    'BeatAccentStrength': 'Chance that a strong beat (the 1st and 3rd of the bar) is cut in two halves.',
+    'BeatAccentSyncopation': 'Chance that a weak beat (the 2nd and 4th of the bar) is cut in two halves.',
+    'MotifLength': 'Length of the random split pattern, in beats (1-8). The pattern loops through the phrase.',
+    'MotifVariationAmount': 'Chance that each beat of the pattern flips between split and whole when it is varied.',
+    'MotifRepeatCount': 'How many times the pattern plays unchanged before a new variation is made (1-8).',
+    'CallPatternLength': 'Length of the call and response patterns, in beats (1-8).',
+    'CallResponseChange': 'Chance that a beat of the response differs from the call.',
+    'CallAlternateEvery': 'Number of bars after which play switches between call and response (1-8).',
+    'Crusher': 'Enable the bit crusher. Its settings are re-randomised for every cut.',
+    'CrusherMinBits': 'Lower bound for the random bit depth per cut. Fewer bits means more distortion.',
+    'CrusherMaxBits': 'Upper bound for the random bit depth per cut. Fewer bits means more distortion.',
+    'CrusherMinFreq': 'Lower bound for the random sample-rate reduction per cut, in Hz.',
+    'CrusherMaxFreq': 'Upper bound for the random sample-rate reduction per cut, in Hz.',
+    'Comb': 'Enable the comb filter. Its delay time is re-randomised for every cut.',
+    'CombType': 'FeedFwd mixes the delayed signal in once, a gentle phasing. FeedBack recirculates it, a sharper metallic resonance.',
+    'CombFeedback': 'Amount of signal recirculated through the comb filter (FeedBack type only).',
+    'CombMinDelay': 'Lower bound for the random comb delay time per cut, in milliseconds.',
+    'CombMaxDelay': 'Upper bound for the random comb delay time per cut, in milliseconds.',
+}
+assert {i[3] for i in ITEMS} <= set(HELP), {i[3] for i in ITEMS} - set(HELP)
+
+
 def font_b64():
     return base64.b64encode(open(os.path.join(RES, 'Michroma.ttf'), 'rb').read()).decode()
 
@@ -164,17 +212,18 @@ def controls(group, ox, oy, indent):
         if g != group:
             continue
         x, y = x - ox, y - oy
+        tip = HELP[tag]
         if kind == S:
-            out += view('CTextEdit', x + 8, y + 3, 72, 14, indent, control_tag=tag, **TEXT)
-            out += view('CControl', x + 86, y, 20, 20, indent, control_tag=tag, custom_view_name='StepMinus')
-            out += view('CControl', x + 109, y, 20, 20, indent, control_tag=tag, custom_view_name='StepPlus')
+            out += view('CTextEdit', x + 8, y + 3, 72, 14, indent, control_tag=tag, tooltip=tip, **TEXT)
+            out += view('CControl', x + 86, y, 20, 20, indent, control_tag=tag, tooltip=tip, custom_view_name='StepMinus')
+            out += view('CControl', x + 109, y, 20, 20, indent, control_tag=tag, tooltip=tip, custom_view_name='StepPlus')
         elif kind == L:
-            out += view('CTextEdit', x + 55, y + 11, 75, 14, indent, control_tag=tag, **TEXT)
-            out += view('CSlider', x, y, 150, 12, indent, control_tag=tag, handle_bitmap='knob', transparent='true',
+            out += view('CTextEdit', x + 55, y + 11, 75, 14, indent, control_tag=tag, tooltip=tip, **TEXT)
+            out += view('CSlider', x, y, 150, 12, indent, control_tag=tag, tooltip=tip, handle_bitmap='knob', transparent='true',
                         draw_back='false', draw_frame='false', draw_value='false', orientation='horizontal',
                         mode='free click', wants_focus='false', zoom_factor='10', wheel_inc_value='0.05')
         else:
-            out += view('COnOffButton', x + 44, y, 52, 20, indent, control_tag=tag, bitmap='switch',
+            out += view('COnOffButton', x + 44, y, 52, 20, indent, control_tag=tag, tooltip=tip, bitmap='switch',
                         transparent='true')
     return out
 
