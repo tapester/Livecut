@@ -25,13 +25,19 @@ if(NOT EXISTS "${vst3sdk_SOURCE_DIR}/CMakeLists.txt")
     set(vst3sdk_SOURCE_DIR "${vst3sdk_SOURCE_DIR}" CACHE PATH "" FORCE)
 endif()
 
-project(Livecut VERSION 1.0.0)
+project(Livecut VERSION 1.0.0 LANGUAGES C CXX OBJCXX)
 
 set(SMTG_ADD_VSTGUI ON)
 
 set(SMTG_VSTGUI_ROOT "${vst3sdk_SOURCE_DIR}")
 set(SMTG_ENABLE_VST3_HOSTING_EXAMPLES 0)
 set(SMTG_ENABLE_VST3_PLUGIN_EXAMPLES 0)
+
+# The SDK skips xcodebuild when XCODE_VERSION is set in the environment, but
+# also needs the value as a CMake variable for its version check.
+if(DEFINED ENV{XCODE_VERSION})
+    set(XCODE_VERSION "$ENV{XCODE_VERSION}")
+endif()
 
 add_subdirectory(${vst3sdk_SOURCE_DIR} ${PROJECT_BINARY_DIR}/vst3sdk)
 smtg_enable_vst3_sdk()
@@ -164,5 +170,8 @@ add_executable(plugin_test ../tests/plugin_test.cpp source/processor.cpp source/
     ${vst3sdk_SOURCE_DIR}/public.sdk/source/common/memorystream.cpp)
 target_include_directories(plugin_test PRIVATE source)
 target_link_libraries(plugin_test PRIVATE lcdsp sdk)
+if(APPLE)
+    target_link_libraries(plugin_test PRIVATE "-framework CoreFoundation")
+endif()
 target_compile_features(plugin_test PRIVATE cxx_std_17)
 add_test(NAME plugin COMMAND plugin_test)

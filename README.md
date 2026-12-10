@@ -7,17 +7,36 @@ The original VST plug-in was written by Remy Muller.
 
 ### You need:
 
-    * cmake
-    * VST SDK 3.8.1 (downloaded by cmake if not found next to the repo, or set -Dvst3sdk_SOURCE_DIR=...)
-    * compiler with c++17 support
+* CMake
+* VST SDK 3.8.1 (downloaded by CMake if it is not next to the repo, or set `vst3sdk_SOURCE_DIR`)
+* A C++17 compiler
+
+On macOS, install the Xcode Command Line Tools. The full Xcode app is not
+required. The SDK's CMake check also needs an `XCODE_VERSION` value; use the
+version of the Command Line Tools installed on your machine (for example,
+`16.0`).
 
 ### Build:
 
+#### macOS (Apple silicon)
+
+From the `VST3` directory:
+
+```sh
+XCODE_VERSION=16.0 cmake --preset macos-arm64
+cmake --build ../build/macos-arm64 --parallel 2
 ```
-mkdir build
-cd build
-cmake -DCMAKE_BUILD_TYPE=RELEASE -Dvst3sdk_SOURCE_DIR=$PATH_TO_THE_VST3_SDK ../VST3/
-cmake --build .
+
+Replace `16.0` with your installed Command Line Tools version if needed.
+
+#### Other platforms
+
+From the repository root, configure and build with CMake, providing the VST3
+SDK path if it is not available at the default location:
+
+```
+cmake -S VST3 -B build -Dvst3sdk_SOURCE_DIR=/path/to/vst3sdk
+cmake --build build
 ```
 
 ### UI
