@@ -91,6 +91,12 @@ if(SMTG_ADD_VSTGUI)
         RESOURCES
             "resource/editor.uidesc"
             "resource/livecut_help.png"
+            "resource/algo_cutproc11.png"
+            "resource/algo_warpcut.png"
+            "resource/algo_sqpusher.png"
+            "resource/algo_beataccent.png"
+            "resource/algo_motif.png"
+            "resource/algo_call.png"
     )
 endif(SMTG_ADD_VSTGUI)
 # -------------------

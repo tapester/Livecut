@@ -2,6 +2,12 @@
 <vstgui-ui-description version="1">
 	<bitmaps>
 		<bitmap name="help" path="livecut_help.png"/>
+		<bitmap name="algo_cutproc11" path="algo_cutproc11.png"/>
+		<bitmap name="algo_warpcut" path="algo_warpcut.png"/>
+		<bitmap name="algo_sqpusher" path="algo_sqpusher.png"/>
+		<bitmap name="algo_beataccent" path="algo_beataccent.png"/>
+		<bitmap name="algo_motif" path="algo_motif.png"/>
+		<bitmap name="algo_call" path="algo_call.png"/>
 	</bitmaps>
 	<fonts>
 		<font name="value" font-name="Exo 2" size="11"/>
@@ -157,6 +163,7 @@
 			<view class="CSlider" origin="5, 100" size="150, 12" control-tag="CutProc11Area" tooltip="How much of the phrase is open to stutters. Larger values let stutters start earlier." transparent="false" draw-back="true" draw-frame="true" draw-value="true" draw-back-color="track" draw-frame-color="edge" draw-value-color="amber" orientation="horizontal" mode="free click" wants-focus="false" zoom-factor="10" wheel-inc-value="0.05"/>
 			<view class="CTextEdit" origin="30, 113" size="100, 14" control-tag="CutProc11Area" tooltip="How much of the phrase is open to stutters. Larger values let stutters start earlier." font="value" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-alignment="center" text-inset="0, 0" immediate-text-change="false"/>
 			<view class="CTextLabel" origin="163, 99" size="72, 14" title="AREA" text-alignment="left" font="label" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-inset="0, 0"/>
+			<view class="CView" origin="206, 2" size="20, 20" custom-view-name="AlgoInfo_cutproc11" tooltip="Click to see how this algorithm cuts the loop"/>
 		</view>
 		<view class="CViewContainer" origin="275, 180" size="230, 144" custom-view-name="WarpCutContainer" transparent="true">
 			<view class="CTextLabel" origin="5, 4" size="220, 14" title="WARPCUT" text-alignment="center" font="head" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-inset="0, 0"/>
@@ -172,12 +179,14 @@
 			<view class="CSlider" origin="5, 108" size="150, 12" control-tag="WarpCutSpeed" tooltip="Acceleration factor for warped repeats. Lower values give a more extreme speed-up or slow-down." transparent="false" draw-back="true" draw-frame="true" draw-value="true" draw-back-color="track" draw-frame-color="edge" draw-value-color="amber" orientation="horizontal" mode="free click" wants-focus="false" zoom-factor="10" wheel-inc-value="0.05"/>
 			<view class="CTextEdit" origin="30, 121" size="100, 14" control-tag="WarpCutSpeed" tooltip="Acceleration factor for warped repeats. Lower values give a more extreme speed-up or slow-down." font="value" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-alignment="center" text-inset="0, 0" immediate-text-change="false"/>
 			<view class="CTextLabel" origin="163, 107" size="72, 14" title="SPEED" text-alignment="left" font="label" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-inset="0, 0"/>
+			<view class="CView" origin="206, 2" size="20, 20" custom-view-name="AlgoInfo_warpcut" tooltip="Click to see how this algorithm cuts the loop"/>
 		</view>
 		<view class="CViewContainer" origin="275, 326" size="230, 50" custom-view-name="SqPusherContainer" transparent="true">
 			<view class="CTextLabel" origin="5, -2" size="220, 14" title="SQPUSHER" text-alignment="center" font="head" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-inset="0, 0"/>
 			<view class="CSlider" origin="5, 18" size="150, 12" control-tag="SQPusherActivity" tooltip="Density of fills. Higher values trigger Squarepusher-style fill patterns more often." transparent="false" draw-back="true" draw-frame="true" draw-value="true" draw-back-color="track" draw-frame-color="edge" draw-value-color="amber" orientation="horizontal" mode="free click" wants-focus="false" zoom-factor="10" wheel-inc-value="0.05"/>
 			<view class="CTextEdit" origin="30, 31" size="100, 14" control-tag="SQPusherActivity" tooltip="Density of fills. Higher values trigger Squarepusher-style fill patterns more often." font="value" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-alignment="center" text-inset="0, 0" immediate-text-change="false"/>
 			<view class="CTextLabel" origin="163, 17" size="72, 14" title="ACTIVITY" text-alignment="left" font="label" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-inset="0, 0"/>
+			<view class="CView" origin="206, 2" size="20, 20" custom-view-name="AlgoInfo_sqpusher" tooltip="Click to see how this algorithm cuts the loop"/>
 		</view>
 		<view class="CViewContainer" origin="535, 44" size="230, 80" custom-view-name="BeatAccentContainer" transparent="true">
 			<view class="CTextLabel" origin="5, 0" size="220, 14" title="BEAT ACCENT" text-alignment="center" font="head" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-inset="0, 0"/>
@@ -187,6 +196,7 @@
 			<view class="CSlider" origin="5, 48" size="150, 12" control-tag="BeatAccentSyncopation" tooltip="Chance that a weak beat (the 2nd and 4th of the bar) is cut in two halves." transparent="false" draw-back="true" draw-frame="true" draw-value="true" draw-back-color="track" draw-frame-color="edge" draw-value-color="amber" orientation="horizontal" mode="free click" wants-focus="false" zoom-factor="10" wheel-inc-value="0.05"/>
 			<view class="CTextEdit" origin="30, 61" size="100, 14" control-tag="BeatAccentSyncopation" tooltip="Chance that a weak beat (the 2nd and 4th of the bar) is cut in two halves." font="value" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-alignment="center" text-inset="0, 0" immediate-text-change="false"/>
 			<view class="CTextLabel" origin="163, 47" size="72, 14" title="SYNCOPE" text-alignment="left" font="label" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-inset="0, 0"/>
+			<view class="CView" origin="206, 2" size="20, 20" custom-view-name="AlgoInfo_beataccent" tooltip="Click to see how this algorithm cuts the loop"/>
 		</view>
 		<view class="CViewContainer" origin="535, 126" size="230, 106" custom-view-name="MotifVariationContainer" transparent="true">
 			<view class="CTextLabel" origin="5, 8" size="220, 14" title="MOTIF + VARIATION" text-alignment="center" font="head" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-inset="0, 0"/>
@@ -201,6 +211,7 @@
 			<view class="CControl" origin="93, 84" size="20, 20" control-tag="MotifRepeatCount" tooltip="How many times the pattern plays unchanged before a new variation is made (1-8)." custom-view-name="StepMinus"/>
 			<view class="CControl" origin="115, 84" size="20, 20" control-tag="MotifRepeatCount" tooltip="How many times the pattern plays unchanged before a new variation is made (1-8)." custom-view-name="StepPlus"/>
 			<view class="CTextLabel" origin="141, 87" size="84, 14" title="REPEATS" text-alignment="left" font="label" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-inset="0, 0"/>
+			<view class="CView" origin="206, 2" size="20, 20" custom-view-name="AlgoInfo_motif" tooltip="Click to see how this algorithm cuts the loop"/>
 		</view>
 		<view class="CViewContainer" origin="535, 234" size="230, 116" custom-view-name="CallResponseContainer" transparent="true">
 			<view class="CTextLabel" origin="5, 10" size="220, 14" title="CALL + RESPONSE" text-alignment="center" font="head" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-inset="0, 0"/>
@@ -215,6 +226,7 @@
 			<view class="CSlider" origin="5, 82" size="150, 12" control-tag="CallResponseChange" tooltip="Chance that a beat of the response differs from the call." transparent="false" draw-back="true" draw-frame="true" draw-value="true" draw-back-color="track" draw-frame-color="edge" draw-value-color="amber" orientation="horizontal" mode="free click" wants-focus="false" zoom-factor="10" wheel-inc-value="0.05"/>
 			<view class="CTextEdit" origin="30, 95" size="100, 14" control-tag="CallResponseChange" tooltip="Chance that a beat of the response differs from the call." font="value" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-alignment="center" text-inset="0, 0" immediate-text-change="false"/>
 			<view class="CTextLabel" origin="163, 81" size="72, 14" title="CHANGE" text-alignment="left" font="label" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-inset="0, 0"/>
+			<view class="CView" origin="206, 2" size="20, 20" custom-view-name="AlgoInfo_call" tooltip="Click to see how this algorithm cuts the loop"/>
 		</view>
 		<view class="CView" origin="950, 450" size="44, 20" custom-view-name="HelpButton" tooltip="Show the algorithm overview"/>
 		<view class="CTextLabel" origin="1000, 450" size="20, 20" title="…" text-alignment="center" font="head" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-inset="0, 0"/>

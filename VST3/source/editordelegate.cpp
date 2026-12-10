@@ -118,8 +118,8 @@ private:
 class HelpPopup : public CView
 {
 public:
-	HelpPopup (const CRect& size, CBitmap* bitmap, CFontRef font)
-	: CView (size), bitmap (bitmap), font (font)
+	HelpPopup (const CRect& size, CBitmap* bitmap, CFontRef font, bool fit)
+	: CView (size), bitmap (bitmap), font (font), fit (fit)
 	{
 	}
 
@@ -128,9 +128,11 @@ public:
 		auto r = getViewSize ();
 		context->setFillColor ({0, 0, 0, 225});
 		context->drawRect (r, kDrawFilled);
-		auto scale = r.getWidth () / bitmap->getWidth ();
+		auto scale = scaleFor (r);
+		auto dx = fit ? (r.getWidth () - bitmap->getWidth () * scale) / 2 : 0.;
+		auto dy = fit ? (r.getHeight () - bitmap->getHeight () * scale) / 2 : 0.;
 		{
-			CDrawContext::Transform t (*context, CGraphicsTransform ().scale (scale, scale).translate (r.left, r.top - offset));
+			CDrawContext::Transform t (*context, CGraphicsTransform ().scale (scale, scale).translate (r.left + dx, r.top + dy - offset));
 			bitmap->draw (context, CRect (0, 0, bitmap->getWidth (), bitmap->getHeight ()));
 		}
 		auto c = closeRect ();
@@ -186,46 +188,87 @@ private:
 		return {r.right - 34, r.top + 8, r.right - 8, r.top + 34};
 	}
 
+	// the overview is scaled to the window width and scrolls; a single algorithm diagram is shown whole
+	double scaleFor (const CRect& r) const
+	{
+		auto w = r.getWidth () / bitmap->getWidth ();
+		return fit ? std::min (w, r.getHeight () / bitmap->getHeight ()) : w;
+	}
+
 	void scroll (double dy)
 	{
 		auto r = getViewSize ();
-		auto maxOffset = std::max (0., bitmap->getHeight () * r.getWidth () / bitmap->getWidth () - r.getHeight ());
+		auto maxOffset = std::max (0., bitmap->getHeight () * scaleFor (r) - r.getHeight ());
 		offset = std::clamp (offset + dy, 0., maxOffset);
 		invalid ();
 	}
 
 	SharedPointer<CBitmap> bitmap;
 	SharedPointer<CFontDesc> font;
+	bool fit;
 	double offset {0.};
 	double lastY {0.};
 	bool dragging {false};
 };
 
 //------------------------------------------------------------------------
-// the HELP button: opens the popup
+// opens a picture popup: the HELP text button, or a round "i" next to an algorithm heading
 class HelpButton : public CView
 {
 public:
-	HelpButton (CBitmap* bitmap, CFontRef font) : CView ({0, 0, 44, 20}), bitmap (bitmap), font (font) {}
+	HelpButton (CBitmap* bitmap, CFontRef font, bool icon)
+	: CView (icon ? CRect (0, 0, 20, 20) : CRect (0, 0, 44, 20)), bitmap (bitmap), font (font), icon (icon)
+	{
+	}
 
 	void draw (CDrawContext* context) override
 	{
+		auto r = getViewSize ();
 		context->setFont (font);
-		context->setFontColor ({0x11, 0x11, 0x11});
-		context->drawString ("HELP", getViewSize (), kCenterText);
+		if (icon)
+		{
+			r.inset (1.5, 1.5);
+			context->setFillColor (hover ? CColor (0xf2, 0x9a, 0x12) : CColor (0x2a, 0x2a, 0x2a));
+			context->setFrameColor ({0xf2, 0x9a, 0x12});
+			context->setLineWidth (1.5);
+			context->drawEllipse (r, kDrawFilledAndStroked);
+			context->setFontColor (hover ? kBlackCColor : CColor (0xf2, 0x9a, 0x12));
+			context->drawString ("i", r, kCenterText);
+		}
+		else
+		{
+			context->setFontColor ({0x11, 0x11, 0x11});
+			context->drawString ("HELP", r, kCenterText);
+		}
 		setDirty (false);
+	}
+
+	void onMouseEnterEvent (MouseEnterEvent& event) override
+	{
+		hover = true;
+		invalid ();
+		event.consumed = true;
+	}
+
+	void onMouseExitEvent (MouseExitEvent& event) override
+	{
+		hover = false;
+		invalid ();
+		event.consumed = true;
 	}
 
 	void onMouseDownEvent (MouseDownEvent& event) override
 	{
-		if (auto frame = getFrame (); frame && event.buttonState.isLeft ())
-			frame->addView (new HelpPopup (frame->getViewSize (), bitmap, font));
+		if (auto frame = getFrame (); frame && bitmap && event.buttonState.isLeft ())
+			frame->addView (new HelpPopup (frame->getViewSize (), bitmap, font, icon));
 		event.consumed = true;
 	}
 
 private:
 	SharedPointer<CBitmap> bitmap;
 	SharedPointer<CFontDesc> font;
+	bool icon;
+	bool hover {false};
 };
 
 //------------------------------------------------------------------------
@@ -359,7 +402,10 @@ auto LivecutController::EditorDelegate::createCustomView (UTF8StringPtr name,
 		return button;
 	}
 	if (name == std::string_view ("HelpButton"))
-		return new HelpButton (description->getBitmap ("help"), description->getFont ("head"));
+		return new HelpButton (description->getBitmap ("help"), description->getFont ("head"), false);
+	if (std::string_view (name).substr (0, 9) == "AlgoInfo_") // bitmap "algo_<group>"
+		return new HelpButton (description->getBitmap ((std::string ("algo_") + (name + 9)).data ()),
+		                       description->getFont ("head"), true);
 	if (name == std::string_view ("Switch"))
 	{
 		auto sw = new SwitchView (description->getFont ("label"));
