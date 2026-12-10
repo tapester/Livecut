@@ -154,6 +154,7 @@ public:
 		else
 		{
 			dragging = true;
+			moved = false;
 			lastY = event.mousePosition.y;
 		}
 		event.consumed = true;
@@ -163,6 +164,7 @@ public:
 	{
 		if (dragging)
 		{
+			moved = moved || std::abs (lastY - event.mousePosition.y) > 3;
 			scroll (lastY - event.mousePosition.y);
 			lastY = event.mousePosition.y;
 		}
@@ -171,6 +173,10 @@ public:
 
 	void onMouseUpEvent (MouseUpEvent& event) override
 	{
+		// a plain click (no scrolling) also closes, so there is always a way back
+		if (dragging && !moved)
+			if (auto frame = getFrame ())
+				frame->doAfterEventProcessing ([frame, this] () { frame->removeView (this); });
 		dragging = false;
 		event.consumed = true;
 	}
@@ -209,6 +215,7 @@ private:
 	double offset {0.};
 	double lastY {0.};
 	bool dragging {false};
+	bool moved {false};
 };
 
 //------------------------------------------------------------------------
@@ -260,7 +267,12 @@ public:
 	void onMouseDownEvent (MouseDownEvent& event) override
 	{
 		if (auto frame = getFrame (); frame && bitmap && event.buttonState.isLeft ())
-			frame->addView (new HelpPopup (frame->getViewSize (), bitmap, font, icon));
+		{
+			// the frame size is already zoomed, but child views use unzoomed coordinates
+			auto t = frame->getTransform ();
+			CRect r (0, 0, frame->getWidth () / t.m11, frame->getHeight () / t.m22);
+			frame->addView (new HelpPopup (r, bitmap, font, icon));
+		}
 		event.consumed = true;
 	}
 
