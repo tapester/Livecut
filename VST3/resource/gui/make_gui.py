@@ -31,8 +31,8 @@ ITEMS = [
     (L, D, 64, 'BeatAccentStrength', 'accent', 'beataccent'), (L, D, 92, 'BeatAccentSyncopation', 'syncope', 'beataccent'),
     (S, D, 154, 'MotifLength', 'length', 'motif'), (L, D, 182, 'MotifVariationAmount', 'variation', 'motif'),
     (S, D, 210, 'MotifRepeatCount', 'repeats', 'motif'),
-    (S, D, 264, 'CallPatternLength', 'length', 'call'), (L, D, 292, 'CallResponseChange', 'change', 'call'),
-    (S, D, 320, 'CallAlternateEvery', 'every', 'call'),
+    (S, D, 264, 'CallPatternLength', 'length', 'call'), (S, D, 288, 'CallAlternateEvery', 'every', 'call'),
+    (L, D, 316, 'CallResponseChange', 'change', 'call'),
     (T, C, 64, 'Crusher', 'crusher', None),
     (L, C, 96, 'CrusherMinBits', 'minbits', None), (L, C, 124, 'CrusherMaxBits', 'maxbits', None),
     (L, C, 158, 'CrusherMinFreq', 'minfreq', None), (L, C, 186, 'CrusherMaxFreq', 'maxfreq', None),
@@ -40,8 +40,6 @@ ITEMS = [
     (L, C, 284, 'CombFeedback', 'feedback', None), (L, C, 318, 'CombMinDelay', 'mindelay', None),
     (L, C, 346, 'CombMaxDelay', 'maxdelay', None),
 ]
-# steppers that also open a menu with all their values when the value is clicked
-MENUS = {'CutProc', 'SubDiv', 'Seed', 'MinPhrase', 'MaxPhrase'}
 # text, centre x, baseline y, group
 HEADS = [
     ('global', A + 110, 56, None), ('cutproc11', B + 110, 56, 'cutproc11'), ('warpcut', B + 110, 196, 'warpcut'),
@@ -131,9 +129,8 @@ def controls(group, ox, oy, indent):
         tip = HELP[tag]
         label = name.upper()
         if kind == S:
-            out += view('COptionMenu' if tag in MENUS else 'CTextEdit', x, y, 84, 20, indent, control_tag=tag,
-                        tooltip=tip, **(dict(FIELD, menu_popup_style='false', menu_check_style='false')
-                                        if tag in MENUS else FIELD))
+            out += view('COptionMenu', x, y, 84, 20, indent, control_tag=tag,
+                        tooltip=tip, **dict(FIELD, menu_popup_style='false', menu_check_style='false'))
             out += view('CControl', x + 88, y, 20, 20, indent, control_tag=tag, tooltip=tip, custom_view_name='StepMinus')
             out += view('CControl', x + 110, y, 20, 20, indent, control_tag=tag, tooltip=tip, custom_view_name='StepPlus')
             out += view('CTextLabel', x + 136, y + 3, 84, 14, indent, title=label, text_alignment='left', **LABEL)

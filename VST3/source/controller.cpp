@@ -186,9 +186,12 @@ tresult PLUGIN_API LivecutController::setParamNormalized (Vst::ParamID id, Vst::
 {
 	auto result = EditControllerEx1::setParamNormalized (id, value);
 	// {min, max}: the one that was just changed pushes the other along
-	static const ParameterID pairs[][2] = {{ParameterID::MinPhrase, ParameterID::MaxPhrase},
-	                                       {ParameterID::CutProc11MinRepeat,
-	                                        ParameterID::CutProc11MaxRepeat}};
+	static const ParameterID pairs[][2] = {
+	    {ParameterID::MinPhrase, ParameterID::MaxPhrase},
+	    {ParameterID::CutProc11MinRepeat, ParameterID::CutProc11MaxRepeat},
+	    {ParameterID::CrusherMinBits, ParameterID::CrusherMaxBits},
+	    {ParameterID::CrusherMinFreq, ParameterID::CrusherMaxFreq},
+	    {ParameterID::CombMinDelay, ParameterID::CombMaxDelay}};
 	for (auto& p : pairs)
 	{
 		auto isMin = id == paramID (p[0]);
