@@ -34,7 +34,9 @@
         "CMAKE_OSX_DEPLOYMENT_TARGET": "11.0",
         "SMTG_BUILD_UNIVERSAL_BINARY": false,
         "SMTG_CREATE_PLUGIN_LINK": false,
-        "CMAKE_BUILD_TYPE": "Release"
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_COMPILER": "/usr/bin/clang",
+        "CMAKE_CXX_COMPILER": "/usr/bin/clang++"
       }
     }
   ],
