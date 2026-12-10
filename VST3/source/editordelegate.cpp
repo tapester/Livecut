@@ -41,36 +41,6 @@ const std::vector<double> LivecutController::EditorDelegate::zoomFactors = {0.75
                                                                             1.50, 1.75, 2.0};
 using namespace VSTGUI;
 //------------------------------------------------------------------------
-class CutVisBox : public CControl
-{
-public:
-	CutVisBox () : CControl ({0, 0, 10, 10}) {}
-	void draw (CDrawContext* pContext) override
-	{
-		auto normValue = getValueNormalized ();
-		if (normValue == 0.f)
-			return;
-		pContext->saveGlobalState ();
-		pContext->setGlobalAlpha (normValue);
-		pContext->setFillColor (backcolor);
-		pContext->drawRect (getViewSize (), kDrawFilled);
-		pContext->restoreGlobalState ();
-		setDirty (false);
-	}
-
-	void setColor (CColor c)
-	{
-		backcolor = c;
-		invalid ();
-	}
-
-	CLASS_METHODS_NOCOPY (CutVisBox, CControl);
-
-private:
-	CColor backcolor {kWhiteCColor};
-};
-
-//------------------------------------------------------------------------
 // a round knob; the - and + buttons next to a list or stepped value draw their sign on it
 static void drawKnob (CDrawContext* context, CRect r)
 {
@@ -199,14 +169,6 @@ private:
 //------------------------------------------------------------------------
 void LivecutController::EditorDelegate::init ()
 {
-	if (auto param = getParameterByIndex (paramID (ParameterID::CutCount)))
-	{
-		param->addListener ([this] (auto, auto value) { startNewBoxAnimations (value * 1000); });
-	}
-	if (auto param = getParameterByIndex (paramID (ParameterID::BlockCount)))
-	{
-		param->addListener ([this] (auto, auto value) { startNewBoxAnimations (value * 1000); });
-	}
 	if (auto param = getParameterByIndex (paramID (ParameterID::CutProc)))
 	{
 		param->addListener (
@@ -281,10 +243,6 @@ auto LivecutController::EditorDelegate::createCustomView (UTF8StringPtr name,
                                                           const IUIDescription* description,
                                                           VST3Editor* editor) -> CView*
 {
-	if (name == std::string_view ("CutVisBox"))
-	{
-		return new CutVisBox;
-	}
 	if (name == std::string_view ("StepMinus") || name == std::string_view ("StepPlus"))
 	{
 		auto button = new StepButton (name == std::string_view ("StepPlus") ? 1 : -1, parameters);
@@ -333,24 +291,6 @@ auto LivecutController::EditorDelegate::verifyView (CView* view, const UIAttribu
 				}
 			}
 		}
-		else if (*customViewName == "CutVisBox")
-		{
-			if (auto box = dynamic_cast<CutVisBox*> (view))
-			{
-				cutVisualBoxes.push_back (box);
-				cutVisBoxIt = cutVisualBoxes.begin ();
-				box->registerViewListener (this);
-				box->setTag (-1);
-
-				std::uniform_int_distribution<> randomDist (0u, 255u);
-
-				CColor backcolor {};
-				backcolor.red = randomDist (randGen);
-				backcolor.green = randomDist (randGen);
-				backcolor.blue = randomDist (randGen);
-				box->setColor (backcolor);
-			}
-		}
 		else if (*customViewName == "CutProc11Container")
 		{
 			cutProcContainers[0] = view;
@@ -389,58 +329,9 @@ auto LivecutController::EditorDelegate::verifyView (CView* view, const UIAttribu
 void LivecutController::EditorDelegate::viewWillDelete (CView* view)
 {
 	view->unregisterViewListener (this);
-	auto it = std::find (cutVisualBoxes.begin (), cutVisualBoxes.end (), view);
-	if (it != cutVisualBoxes.end ())
-		cutVisualBoxes.erase (it);
 	auto it2 = std::find (cutProcContainers.begin (), cutProcContainers.end (), view);
 	if (it2 != cutProcContainers.end ())
 		*it2 = nullptr;
-}
-
-//------------------------------------------------------------------------
-void LivecutController::EditorDelegate::startNewBoxAnimations (uint32_t numAnim)
-{
-	using namespace VSTGUI;
-	using namespace VSTGUI::Animation;
-
-	if (cutVisualBoxes.empty () || cutVisBoxIt == cutVisualBoxes.end ())
-		return;
-
-	for (auto i = 0u; i < numAnim; ++i)
-	{
-		updateBoxIterator ();
-		auto control = static_cast<CControl*> (*cutVisBoxIt);
-		if (control->isAttached () == false)
-			continue;
-		control->setValue (1.f);
-		control->valueChanged ();
-		control->addAnimation ("ControlAnim", new ControlValueAnimation (0.f, false),
-		                       new LinearTimingFunction (250), [control] (auto, auto, auto) {
-			                       control->setValue (0.f);
-			                       control->valueChanged ();
-		                       });
-	}
-}
-
-//------------------------------------------------------------------------
-void LivecutController::EditorDelegate::updateBoxIterator ()
-{
-	using namespace VSTGUI;
-	using namespace VSTGUI::Animation;
-
-	std::uniform_int_distribution<size_t> randomDist (0u, cutVisualBoxes.size () - 1);
-
-	for (auto i = 0u; i < 5u; ++i)
-	{
-		auto index = randomDist (randGen);
-		auto newIt = cutVisualBoxes.begin ();
-		std::advance (newIt, index);
-		if (newIt != cutVisBoxIt)
-		{
-			cutVisBoxIt = newIt;
-			break;
-		}
-	}
 }
 
 #endif

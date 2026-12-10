@@ -25,7 +25,6 @@
 #ifdef LIVECUT_VSTGUI_SUPPORT
 #include "vstgui4/vstgui/plugin-bindings/vst3editor.h"
 #include "parameter.h"
-#include <random>
 #include <array>
 #endif
 
@@ -65,20 +64,12 @@ struct LivecutController::EditorDelegate
 	                   const IUIDescription* description, VST3Editor* editor) override;
 	void viewWillDelete (CView* view) override;
 
-	void startNewBoxAnimations (uint32_t numAnim);
-	void updateBoxIterator ();
 	
 	void onCutProcChanged (const Parameter& param, double newValue);
 
-	using ControlVector = std::vector<VSTGUI::CView*>;
-	ControlVector cutVisualBoxes;
-	ControlVector::iterator cutVisBoxIt {cutVisualBoxes.end ()};
 
 	using CutProcContainerVector = std::array<VSTGUI::CView*, 6>;
 	CutProcContainerVector cutProcContainers;
-
-	std::random_device rd;
-	std::mt19937 randGen {rd ()};
 
 	Steinberg::Vst::ParameterContainer& parameters;
 

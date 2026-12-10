@@ -182,6 +182,32 @@ tresult PLUGIN_API LivecutController::setState (IBStream* state)
 }
 
 //------------------------------------------------------------------------
+tresult PLUGIN_API LivecutController::setParamNormalized (Vst::ParamID id, Vst::ParamValue value)
+{
+	auto result = EditControllerEx1::setParamNormalized (id, value);
+	// {min, max}: the one that was just changed pushes the other along
+	static const ParameterID pairs[][2] = {{ParameterID::MinPhrase, ParameterID::MaxPhrase},
+	                                       {ParameterID::CutProc11MinRepeat,
+	                                        ParameterID::CutProc11MaxRepeat}};
+	for (auto& p : pairs)
+	{
+		auto isMin = id == paramID (p[0]);
+		if (!isMin && id != paramID (p[1]))
+			continue;
+		auto other = paramID (p[isMin ? 1 : 0]);
+		auto otherValue = getParamNormalized (other);
+		if (isMin ? otherValue >= value : otherValue <= value)
+			break;
+		EditControllerEx1::setParamNormalized (other, value);
+		beginEdit (other);
+		performEdit (other, value);
+		endEdit (other);
+		break;
+	}
+	return result;
+}
+
+//------------------------------------------------------------------------
 tresult PLUGIN_API LivecutController::getState (IBStream* state)
 {
 	// Here you are asked to deliver the state of the controller (if needed)

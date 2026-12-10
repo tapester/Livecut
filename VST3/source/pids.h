@@ -89,9 +89,9 @@ inline constexpr ParamID paramID (ParameterID p)
 }
 
 //------------------------------------------------------------------------
-static const constexpr std::array<uint32_t, 7> SubDivValues = {6, 8, 12, 16, 18, 24, 32};
-static const constexpr std::array<const char16_t*, 7> SubDivValueStrings = {
-    u"6", u"8", u"12", u"16", u"18", u"24", u"32"};
+static const constexpr std::array<uint32_t, 9> SubDivValues = {2, 4, 6, 8, 12, 16, 24, 32, 64};
+static const constexpr std::array<const char16_t*, 9> SubDivValueStrings = {
+    u"2", u"4", u"6", u"8", u"12", u"16", u"24", u"32", u"64"};
 
 static const constexpr std::array<const char16_t*, 6> CutProcStrings = {u"CutProc11", u"WarpCut",
     u"SQPusher", u"Beat Accent", u"Motif + Variation", u"Call + Response"};
@@ -107,7 +107,7 @@ static constexpr std::array<ParamDesc, paramID (ParameterID::ParameterCount)>
          {StepCount {5}},
          CutProcStrings.data ()},
         {u"SubDiv",
-         0.,
+         0.25, // 6
          [] (auto v) {
 	         return static_cast<double> (
 	             SubDivValues[normalizedToSteps (SubDivValues.size () - 1, 0, v)]);
@@ -128,11 +128,11 @@ static constexpr std::array<ParamDesc, paramID (ParameterID::ParameterCount)>
         {u"Duty", 1., [] (auto v) { return v; }, {Range {0., 100.}}},
         {u"Fill Duty", 1., [] (auto v) { return v; }, {Range {0., 100.}}},
         {u"Min Phrase",
-         0.5,
+         0.,
          [] (auto v) { return normalizedToSteps<double> (7, 1, v); },
          {StepCount {7, 1}}},
         {u"Max Phrase",
-         0.5,
+         3. / 7., // 4 bars
          [] (auto v) { return normalizedToSteps<double> (7, 1, v); },
          {StepCount {7, 1}}},
         {u"CutProc11 Min Repeat",

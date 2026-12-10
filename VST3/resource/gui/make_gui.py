@@ -10,29 +10,29 @@ from xml.sax.saxutils import quoteattr
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RES = os.path.dirname(HERE)
-W, H = 1030, 470
+W, H = 1030, 480
 A, B, D, C = 20, 280, 540, 790  # columns: global, cut, cut styles, effects
 
 # kind, x, y, control tag, label, group (None = main background)
 S, L, T = 'stepper', 'slider', 'switch'
 ITEMS = [
     (S, A, 64, 'CutProc', 'cutproc', None), (S, A, 88, 'SubDiv', 'subdiv', None), (S, A, 112, 'Seed', 'seed', None),
-    (L, A, 142, 'Fade', 'fade', None),
-    (L, A, 176, 'MinAmp', 'minamp', None), (L, A, 204, 'MaxAmp', 'maxamp', None),
-    (L, A, 238, 'MinPan', 'minpan', None), (L, A, 266, 'MaxPan', 'maxpan', None),
-    (L, A, 300, 'MinPitch', 'minpitch', None), (L, A, 328, 'MaxPitch', 'maxpitch', None),
-    (L, A, 362, 'Duty', 'duty', None), (L, A, 390, 'FillDuty', 'fillduty', None),
-    (S, B, 50, 'MaxPhrase', 'maxphrs', None), (S, B, 74, 'MinPhrase', 'minphrs', None),
-    (S, B, 116, 'CutProc11MaxRepeat', 'maxrep', 'cutproc11'), (S, B, 140, 'CutProc11MinRepeat', 'minrep', 'cutproc11'),
-    (L, B, 168, 'CutProc11Stutter', 'stutter', 'cutproc11'), (L, B, 196, 'CutProc11Area', 'area', 'cutproc11'),
-    (L, B, 242, 'WarpCutStraight', 'straight', 'warpcut'), (L, B, 270, 'WarpCutRegular', 'regular', 'warpcut'),
-    (L, B, 298, 'WarpCutRitard', 'ritard', 'warpcut'), (L, B, 326, 'WarpCutSpeed', 'speed', 'warpcut'),
-    (L, B, 372, 'SQPusherActivity', 'activity', 'sqpusher'),
+    (S, A, 136, 'MinPhrase', 'minphrs', None), (S, A, 160, 'MaxPhrase', 'maxphrs', None),
+    (L, A, 190, 'Fade', 'fade', None),
+    (L, A, 224, 'MinAmp', 'minamp', None), (L, A, 252, 'MaxAmp', 'maxamp', None),
+    (L, A, 286, 'MinPan', 'minpan', None), (L, A, 314, 'MaxPan', 'maxpan', None),
+    (L, A, 348, 'MinPitch', 'minpitch', None), (L, A, 376, 'MaxPitch', 'maxpitch', None),
+    (L, A, 410, 'Duty', 'duty', None), (L, A, 438, 'FillDuty', 'fillduty', None),
+    (S, B, 64, 'CutProc11MinRepeat', 'minrep', 'cutproc11'), (S, B, 88, 'CutProc11MaxRepeat', 'maxrep', 'cutproc11'),
+    (L, B, 116, 'CutProc11Stutter', 'stutter', 'cutproc11'), (L, B, 144, 'CutProc11Area', 'area', 'cutproc11'),
+    (L, B, 204, 'WarpCutStraight', 'straight', 'warpcut'), (L, B, 232, 'WarpCutRegular', 'regular', 'warpcut'),
+    (L, B, 260, 'WarpCutRitard', 'ritard', 'warpcut'), (L, B, 288, 'WarpCutSpeed', 'speed', 'warpcut'),
+    (L, B, 344, 'SQPusherActivity', 'activity', 'sqpusher'),
     (L, D, 64, 'BeatAccentStrength', 'accent', 'beataccent'), (L, D, 92, 'BeatAccentSyncopation', 'syncope', 'beataccent'),
-    (S, D, 144, 'MotifLength', 'length', 'motif'), (L, D, 172, 'MotifVariationAmount', 'variation', 'motif'),
-    (S, D, 200, 'MotifRepeatCount', 'repeats', 'motif'),
-    (S, D, 256, 'CallPatternLength', 'length', 'call'), (L, D, 284, 'CallResponseChange', 'change', 'call'),
-    (S, D, 312, 'CallAlternateEvery', 'every', 'call'),
+    (S, D, 154, 'MotifLength', 'length', 'motif'), (L, D, 182, 'MotifVariationAmount', 'variation', 'motif'),
+    (S, D, 210, 'MotifRepeatCount', 'repeats', 'motif'),
+    (S, D, 264, 'CallPatternLength', 'length', 'call'), (L, D, 292, 'CallResponseChange', 'change', 'call'),
+    (S, D, 320, 'CallAlternateEvery', 'every', 'call'),
     (T, C, 64, 'Crusher', 'crusher', None),
     (L, C, 96, 'CrusherMinBits', 'minbits', None), (L, C, 124, 'CrusherMaxBits', 'maxbits', None),
     (L, C, 158, 'CrusherMinFreq', 'minfreq', None), (L, C, 186, 'CrusherMaxFreq', 'maxfreq', None),
@@ -40,19 +40,20 @@ ITEMS = [
     (L, C, 284, 'CombFeedback', 'feedback', None), (L, C, 318, 'CombMinDelay', 'mindelay', None),
     (L, C, 346, 'CombMaxDelay', 'maxdelay', None),
 ]
+# steppers that also open a menu with all their values when the value is clicked
+MENUS = {'CutProc', 'SubDiv', 'Seed', 'MinPhrase', 'MaxPhrase'}
 # text, centre x, baseline y, group
 HEADS = [
-    ('global', A + 110, 56, None), ('cutproc11', B + 110, 110, 'cutproc11'), ('warpcut', B + 110, 236, 'warpcut'),
-    ('sqpusher', B + 110, 366, 'sqpusher'), ('beat accent', D + 110, 56, 'beataccent'),
-    ('motif + variation', D + 110, 136, 'motif'), ('call + response', D + 110, 248, 'call'),
+    ('global', A + 110, 56, None), ('cutproc11', B + 110, 56, 'cutproc11'), ('warpcut', B + 110, 196, 'warpcut'),
+    ('sqpusher', B + 110, 336, 'sqpusher'), ('beat accent', D + 110, 56, 'beataccent'),
+    ('motif + variation', D + 110, 146, 'motif'), ('call + response', D + 110, 256, 'call'),
     ('bitcrusher', C + 110, 56, None), ('comb', C + 110, 226, None),
 ]
 # name -> container rect (x, y, w, h); the cut styles fade when not selected
 GROUPS = {
-    'cutproc11': (B - 5, 98, 230, 128), 'warpcut': (B - 5, 226, 230, 130), 'sqpusher': (B - 5, 356, 230, 50),
-    'beataccent': (D - 5, 46, 230, 76), 'motif': (D - 5, 126, 230, 100), 'call': (D - 5, 238, 230, 100),
+    'cutproc11': (B - 5, 44, 230, 134), 'warpcut': (B - 5, 180, 230, 144), 'sqpusher': (B - 5, 326, 230, 50),
+    'beataccent': (D - 5, 44, 230, 80), 'motif': (D - 5, 126, 230, 106), 'call': (D - 5, 234, 230, 116),
 }
-CUTVIS = (D + 5, 370, 130, 50)  # little coloured boxes that flash with each cut
 
 
 # hover text per control tag; the first group is from LiveCut Enhanced, the cut styles after it come from the source
@@ -130,7 +131,9 @@ def controls(group, ox, oy, indent):
         tip = HELP[tag]
         label = name.upper()
         if kind == S:
-            out += view('CTextEdit', x, y, 84, 20, indent, control_tag=tag, tooltip=tip, **FIELD)
+            out += view('COptionMenu' if tag in MENUS else 'CTextEdit', x, y, 84, 20, indent, control_tag=tag,
+                        tooltip=tip, **(dict(FIELD, menu_popup_style='false', menu_check_style='false')
+                                        if tag in MENUS else FIELD))
             out += view('CControl', x + 88, y, 20, 20, indent, control_tag=tag, tooltip=tip, custom_view_name='StepMinus')
             out += view('CControl', x + 110, y, 20, 20, indent, control_tag=tag, tooltip=tip, custom_view_name='StepPlus')
             out += view('CTextLabel', x + 136, y + 3, 84, 14, indent, title=label, text_alignment='left', **LABEL)
@@ -140,7 +143,7 @@ def controls(group, ox, oy, indent):
                         draw_frame_color='edge', draw_value_color='amber', orientation='horizontal', mode='free click',
                         wants_focus='false', zoom_factor='10', wheel_inc_value='0.05')
             out += view('CTextEdit', x + 25, y + 13, 100, 14, indent, control_tag=tag, tooltip=tip, **TEXT)
-            out += view('CTextLabel', x + 158, y + 6, 72, 14, indent, title=label, text_alignment='left', **LABEL)
+            out += view('CTextLabel', x + 158, y - 1, 72, 14, indent, title=label, text_alignment='left', **LABEL)
         else:
             out += view('CControl', x + 44, y, 52, 20, indent, control_tag=tag, tooltip=tip, custom_view_name='Switch')
             out += view('CTextLabel', x + 104, y + 3, 80, 14, indent, title=label, text_alignment='left', **LABEL)
@@ -177,12 +180,6 @@ def write_uidesc():
             'call': 'CallResponseContainer'}[g], transparent='true').replace('/>', '>'))
         o.append(heads(g, x, y, 3) + controls(g, x, y, 3))
         o.append('\t\t</view>\n')
-    x, y, w, h = CUTVIS
-    o.append(view('CLayeredViewContainer', x, y, w, h, 2, transparent='true').replace('/>', '>'))
-    for row in (10, 20, 30):
-        for col in range(10, 120, 10):
-            o.append(view('CControl', col, row, 10, 10, 3, control_tag='CutProc', custom_view_name='CutVisBox'))
-    o.append('\t\t</view>\n')
     o.append(view('CTextLabel', W - 30, H - 30, 20, 20, 2, title='\u2026', text_alignment='center',
                   **dict(LABEL, font='head')))
     o.append(view('COptionMenu', W - 30, H - 30, 20, 20, 2, custom_view_name='SetupMenu', transparent='true',

@@ -53,6 +53,9 @@ public:
 	Steinberg::IPlugView* PLUGIN_API createView (Steinberg::FIDString name) SMTG_OVERRIDE;
 	Steinberg::tresult PLUGIN_API setState (Steinberg::IBStream* state) SMTG_OVERRIDE;
 	Steinberg::tresult PLUGIN_API getState (Steinberg::IBStream* state) SMTG_OVERRIDE;
+	// keeps Min Phrase <= Max Phrase and Min Repeat <= Max Repeat
+	Steinberg::tresult PLUGIN_API setParamNormalized (Steinberg::Vst::ParamID id,
+	                                                  Steinberg::Vst::ParamValue value) SMTG_OVERRIDE;
 
 	//---Interface---------
 	DEFINE_INTERFACES
