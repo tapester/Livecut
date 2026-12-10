@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <vstgui-ui-description version="1">
+	<bitmaps>
+		<bitmap name="help" path="livecut_help.png"/>
+	</bitmaps>
 	<fonts>
 		<font name="value" font-name="Exo 2" size="11"/>
 		<font name="label" font-name="Exo 2" size="10"/>
@@ -213,6 +216,7 @@
 			<view class="CTextEdit" origin="30, 95" size="100, 14" control-tag="CallResponseChange" tooltip="Chance that a beat of the response differs from the call." font="value" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-alignment="center" text-inset="0, 0" immediate-text-change="false"/>
 			<view class="CTextLabel" origin="163, 81" size="72, 14" title="CHANGE" text-alignment="left" font="label" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-inset="0, 0"/>
 		</view>
+		<view class="CView" origin="950, 450" size="44, 20" custom-view-name="HelpButton" tooltip="Show the algorithm overview"/>
 		<view class="CTextLabel" origin="1000, 450" size="20, 20" title="…" text-alignment="center" font="head" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-inset="0, 0"/>
 		<view class="COptionMenu" origin="1000, 450" size="20, 20" custom-view-name="SetupMenu" transparent="true" style-no-draw="true" style-no-text="true" font="value" menu-popup-style="false" menu-check-style="false" max-value="6" tooltip="Window zoom"/>
 	</template>

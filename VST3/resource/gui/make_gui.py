@@ -158,7 +158,8 @@ def write_uidesc():
     src = open(os.path.join(RES, 'editor.uidesc'), encoding='utf-8').read()
     tags = dict(re.findall(r'<control-tag name="(\w+)" tag="(\d+)"/>', src))
     used = {i[3] for i in ITEMS} | {'CutProc'}
-    o = ['<?xml version="1.0" encoding="UTF-8"?>\n<vstgui-ui-description version="1">\n\t<fonts>\n'
+    o = ['<?xml version="1.0" encoding="UTF-8"?>\n<vstgui-ui-description version="1">\n'
+         '\t<bitmaps>\n\t\t<bitmap name="help" path="livecut_help.png"/>\n\t</bitmaps>\n\t<fonts>\n'
          '\t\t<font name="value" font-name="Exo 2" size="11"/>\n'
          '\t\t<font name="label" font-name="Exo 2" size="10"/>\n'
          '\t\t<font name="head" font-name="Exo 2" size="11" bold="true"/>\n\t</fonts>\n\t<colors>\n']
@@ -177,6 +178,7 @@ def write_uidesc():
             'call': 'CallResponseContainer'}[g], transparent='true').replace('/>', '>'))
         o.append(heads(g, x, y, 3) + controls(g, x, y, 3))
         o.append('\t\t</view>\n')
+    o.append(view('CView', W - 80, H - 30, 44, 20, 2, custom_view_name='HelpButton', tooltip='Show the algorithm overview'))
     o.append(view('CTextLabel', W - 30, H - 30, 20, 20, 2, title='\u2026', text_alignment='center',
                   **dict(LABEL, font='head')))
     o.append(view('COptionMenu', W - 30, H - 30, 20, 20, 2, custom_view_name='SetupMenu', transparent='true',

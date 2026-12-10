@@ -114,6 +114,121 @@ private:
 };
 
 //------------------------------------------------------------------------
+// the help picture, drawn over the whole editor. Wheel or drag to scroll, click the cross to close.
+class HelpPopup : public CView
+{
+public:
+	HelpPopup (const CRect& size, CBitmap* bitmap, CFontRef font)
+	: CView (size), bitmap (bitmap), font (font)
+	{
+	}
+
+	void draw (CDrawContext* context) override
+	{
+		auto r = getViewSize ();
+		context->setFillColor ({0, 0, 0, 225});
+		context->drawRect (r, kDrawFilled);
+		auto scale = r.getWidth () / bitmap->getWidth ();
+		{
+			CDrawContext::Transform t (*context, CGraphicsTransform ().scale (scale, scale).translate (r.left, r.top - offset));
+			bitmap->draw (context, CRect (0, 0, bitmap->getWidth (), bitmap->getHeight ()));
+		}
+		auto c = closeRect ();
+		context->setFillColor ({0xf2, 0x9a, 0x12});
+		context->drawRect (c, kDrawFilled);
+		context->setFont (font);
+		context->setFontColor (kBlackCColor);
+		context->drawString ("\u00d7", c, kCenterText);
+		setDirty (false);
+	}
+
+	void onMouseDownEvent (MouseDownEvent& event) override
+	{
+		if (closeRect ().pointInside (event.mousePosition))
+		{
+			if (auto frame = getFrame ())
+				frame->doAfterEventProcessing ([frame, this] () { frame->removeView (this); });
+		}
+		else
+		{
+			dragging = true;
+			lastY = event.mousePosition.y;
+		}
+		event.consumed = true;
+	}
+
+	void onMouseMoveEvent (MouseMoveEvent& event) override
+	{
+		if (dragging)
+		{
+			scroll (lastY - event.mousePosition.y);
+			lastY = event.mousePosition.y;
+		}
+		event.consumed = true;
+	}
+
+	void onMouseUpEvent (MouseUpEvent& event) override
+	{
+		dragging = false;
+		event.consumed = true;
+	}
+
+	void onMouseWheelEvent (MouseWheelEvent& event) override
+	{
+		scroll (-event.deltaY * 60.);
+		event.consumed = true;
+	}
+
+private:
+	CRect closeRect () const
+	{
+		auto r = getViewSize ();
+		return {r.right - 34, r.top + 8, r.right - 8, r.top + 34};
+	}
+
+	void scroll (double dy)
+	{
+		auto r = getViewSize ();
+		auto maxOffset = std::max (0., bitmap->getHeight () * r.getWidth () / bitmap->getWidth () - r.getHeight ());
+		offset = std::clamp (offset + dy, 0., maxOffset);
+		invalid ();
+	}
+
+	SharedPointer<CBitmap> bitmap;
+	SharedPointer<CFontDesc> font;
+	double offset {0.};
+	double lastY {0.};
+	bool dragging {false};
+};
+
+//------------------------------------------------------------------------
+// the HELP button: opens the popup
+class HelpButton : public CView
+{
+public:
+	HelpButton (CBitmap* bitmap, CFontRef font) : CView ({0, 0, 44, 20}), bitmap (bitmap), font (font) {}
+
+	void draw (CDrawContext* context) override
+	{
+		context->setFont (font);
+		context->setFontColor ({0x11, 0x11, 0x11});
+		context->drawString ("HELP", getViewSize (), kCenterText);
+		setDirty (false);
+	}
+
+	void onMouseDownEvent (MouseDownEvent& event) override
+	{
+		if (auto frame = getFrame (); frame && event.buttonState.isLeft ())
+			frame->addView (new HelpPopup (frame->getViewSize (), bitmap, font));
+		event.consumed = true;
+	}
+
+private:
+	SharedPointer<CBitmap> bitmap;
+	SharedPointer<CFontDesc> font;
+};
+
+//------------------------------------------------------------------------
 // an on/off switch
 class SwitchView : public CControl
 {
@@ -243,6 +358,8 @@ auto LivecutController::EditorDelegate::createCustomView (UTF8StringPtr name,
 		button->setListener (editor); // custom views are not wired to the editor automatically
 		return button;
 	}
+	if (name == std::string_view ("HelpButton"))
+		return new HelpButton (description->getBitmap ("help"), description->getFont ("head"));
 	if (name == std::string_view ("Switch"))
 	{
 		auto sw = new SwitchView (description->getFont ("label"));

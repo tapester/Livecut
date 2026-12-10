@@ -90,6 +90,7 @@ if(SMTG_ADD_VSTGUI)
     smtg_target_add_plugin_resources(Livecut
         RESOURCES
             "resource/editor.uidesc"
+            "resource/livecut_help.png"
     )
 endif(SMTG_ADD_VSTGUI)
 # -------------------
