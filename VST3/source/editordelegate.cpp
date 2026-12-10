@@ -79,10 +79,7 @@ public:
 		if (!event.buttonState.isLeft ())
 			return;
 		beginEdit ();
-		if (event.clickCount > 1) // double click: back to the default (the first click already stepped)
-			setValue (getDefaultValue ());
-		else
-			step (direction);
+		step (direction); // fast clicks must keep stepping, so no double-click reset here
 		valueChanged ();
 		endEdit ();
 		event.consumed = true;
@@ -151,10 +148,7 @@ public:
 		if (!event.buttonState.isLeft ())
 			return;
 		beginEdit ();
-		if (event.clickCount > 1) // double click: back to the default (the first click already toggled)
-			setValue (getDefaultValue ());
-		else
-			setValueNormalized (getValueNormalized () > 0.5f ? 0.f : 1.f);
+		setValueNormalized (getValueNormalized () > 0.5f ? 0.f : 1.f);
 		valueChanged ();
 		endEdit ();
 		event.consumed = true;
