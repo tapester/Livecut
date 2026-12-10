@@ -14,6 +14,24 @@ static_assert (std::u16string_view (CombTypeStrings[Comb::FeedForward]) == u"Fee
 // every SubDiv plays the input most of the time
 int main ()
 {
+	// new algorithms: plain cut = Min pan/pitch, second half of a split = Max
+	{
+		BeatAccentCutProc proc;
+		proc.SetAccentStrength (1.f);
+		proc.SetMinPan (-0.5f);
+		proc.SetMaxPan (0.5f);
+		proc.SetMinDetune (-100.f);
+		proc.SetMaxDetune (100.f);
+		std::vector<CutInfo> cuts;
+		long block = 0;
+		proc.ChooseCuts (cuts, block, 0, 64, 16, 100.); // beat 1 is accented, split in two
+		if (cuts.size () != 2 || cuts[0].pan != -0.5f || cuts[0].cents != -100.f || cuts[1].pan != 0.5f ||
+		    cuts[1].cents != 100.f)
+		{
+			std::printf ("beat accent pan/pitch roles wrong\n");
+			return 1;
+		}
+	}
 	for (auto subDiv : SubDivValues)
 	{
 		Kernel kernel;

@@ -485,11 +485,13 @@ void BeatAccentCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinbloc
   cuts[0].size = long(first * spu);
   cuts[0].length = long(cuts[0].size * dutycycle);
   cuts[0].amp = Math::randomfloat(minamp, maxamp);
+  SetRole(cuts[0], !accentedBeat);
   if (second > 0)
   {
     cuts[1].size = long(second * spu);
     cuts[1].length = long(cuts[1].size * dutycycle);
     cuts[1].amp = Math::randomfloat(minamp, maxamp);
+    SetRole(cuts[1], true);
   }
 }
 
@@ -521,6 +523,7 @@ void MotifVariationCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsin
     activeGroup = group;
   }
 
+  const bool mutated = activeMotif[totalBeat % motifLength] != motif[totalBeat % motifLength];
   const bool split = activeMotif[totalBeat % motifLength] && unitsinblock > 1;
   const long first = split ? std::max(1L, unitsinblock / 2) : unitsinblock;
   const long second = unitsinblock - first;
@@ -528,11 +531,13 @@ void MotifVariationCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsin
   cuts[0].size = long(first * spu);
   cuts[0].length = long(cuts[0].size * dutycycle);
   cuts[0].amp = Math::randomfloat(minamp, maxamp);
+  SetRole(cuts[0], mutated);
   if (second > 0)
   {
     cuts[1].size = long(second * spu);
     cuts[1].length = long(cuts[1].size * dutycycle);
     cuts[1].amp = Math::randomfloat(minamp, maxamp);
+    SetRole(cuts[1], true);
   }
 }
 
@@ -567,11 +572,13 @@ void CallResponseCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinbl
   cuts[0].size = long(first * spu);
   cuts[0].length = long(cuts[0].size * dutycycle);
   cuts[0].amp = Math::randomfloat(minamp, maxamp);
+  SetRole(cuts[0], response);
   if (second > 0)
   {
     cuts[1].size = long(second * spu);
     cuts[1].length = long(cuts[1].size * dutycycle);
     cuts[1].amp = Math::randomfloat(minamp, maxamp);
+    SetRole(cuts[1], true);
   }
 }
 

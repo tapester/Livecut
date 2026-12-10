@@ -121,6 +121,8 @@ public:
                           double spu);
   
 protected:
+  // plain cuts get the Min pan/pitch, "special" ones (second half, mutated, response) get the Max
+  void SetRole(CutInfo &c, bool special) const { c.pan = special ? maxpan : minpan; c.cents = special ? maxdetune : mindetune; }
   float minamp,maxamp,minpan,maxpan,mindetune,maxdetune,dutycycle,filldutycycle;
   long maxphraselength,minphraselength;
 };
