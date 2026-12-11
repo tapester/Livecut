@@ -395,6 +395,8 @@ void SQPusherCutProc::ChooseCuts(std::vector<CutInfo> &cuts,
     fill = true;
     fillnumber = Math::randominteger(0,12);
     fillpos=0;
+    fillunits=0;
+    fillbeats=0.0;
   }
   
   if(fill==true)
@@ -414,8 +416,11 @@ void SQPusherCutProc::ChooseCuts(std::vector<CutInfo> &cuts,
         cuts[i].amp = Math::randomfloat(minamp,maxamp);
         cuts[i].cents = Math::randomfloat(mindetune,maxdetune);
       }
-      unitsinblock = std::max(1L, std::lround(double(subdiv)*beatsdone/4.0));
-      // stretch the fill to the whole units it occupies; it is 1.0 when the grid is fine enough
+      // round the running total, so the blocks of a fill add up to exactly one bar
+      fillbeats += beatsdone;
+      unitsinblock = std::max(1L, std::lround(double(subdiv)*fillbeats/4.0) - fillunits);
+      fillunits += unitsinblock;
+      // stretch the step to the whole units it occupies; it is 1.0 when the grid is fine enough
       const double stretch = double(unitsinblock)*spu/(spb*beatsdone);
       for(auto &cut : cuts)
       {

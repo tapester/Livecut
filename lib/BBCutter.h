@@ -219,7 +219,8 @@ private:
   typedef std::vector< std::vector< std::vector<double> > > CutSequence;
   double activity;
   bool fill;
-  long fillnumber,fillpos;
+  long fillnumber,fillpos,fillunits {0};
+  double fillbeats {0.0};
   CutSequence cs;
 };
 

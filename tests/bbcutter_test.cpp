@@ -20,27 +20,30 @@ static int testLinearInterpolation()
   return 0;
 }
 
-// every SQPusher block has a length and cuts, and every fill is exactly one 4/4 bar
+// every SQPusher block has a length and cuts; a fill covers its bar and every block is filled with audio
 static int testSQPusher()
 {
-  const long subdivs[] = {6,8,12,16,18,24,32};
+  const long subdivs[] = {2,4,6,8,12,16,18,24,32};
   for(long subdiv : subdivs)
     for(int run=0; run<500; ++run)
     {
       SQPusherCutProc proc;
       const double spu = 48000.0/subdiv;
-      double beats = 0;
-      for(long call=0; beats<3.9; ++call)
+      long used = 0;
+      for(int call=0; used<subdiv; ++call)
       {
+        CHECK(call<2*subdiv+8, "SQPusher: fill does not reach the end of the bar");
         std::vector<CutInfo> cuts;
         long units = 0;
         // the first call is at the start of the last bar, which starts a fill
-        proc.ChooseCuts(cuts, units, call ? 1 : 0, subdiv, subdiv, spu);
+        proc.ChooseCuts(cuts, units, used, subdiv, subdiv, spu);
         CHECK(units>0, "SQPusher: block without length");
         CHECK(!cuts.empty(), "SQPusher: fill step without cuts");
-        for(const CutInfo &c : cuts) beats += c.size/(spu*subdiv/4.0);
+        double audio = 0;
+        for(const CutInfo &c : cuts) audio += c.size;
+        CHECK(audio >= 0.97*units*spu, "SQPusher: gap inside a block");
+        used += units;
       }
-      CHECK(beats<4.05, "SQPusher: fill longer than a bar");
     }
   return 0;
 }
