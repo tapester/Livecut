@@ -90,6 +90,7 @@ enum CutId
   kMotifVariation,
   kCallResponse,
   kEuclid,
+  kFreeze,
   kAll,
   kNumCutProcs
 };
@@ -281,6 +282,20 @@ private:
   long hits {5}, rotation {0};
 };
 
+// catches the start of a block and repeats it, every repeat quieter (decay) and optionally shorter
+class FreezeCutProc : public CutProc
+{
+public:
+  void SetHold(long v) { hold = std::max(1L, std::min(v, 4L)); }
+  void SetDecay(float v) { gain = std::pow(10.f, -v * 12.f / 20.f); } // 0..100% = 0..-12 dB per repeat
+  void SetShorten(float v) { shrink = 1.f - 0.4f * v; }               // each repeat is this much shorter
+  void ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinblock,
+                  long unitsdone, long totalunits, long subdiv, double spu);
+private:
+  long hold {2}; // beats
+  float gain {0.5f}, shrink {0.88f};
+};
+
 //-------------------------------------------------------------------------------
 /*
  the BBCutter has to notify about phrase, blocks and units
@@ -456,6 +471,9 @@ public:
   void SetAccentDepth(float v);
   void SetEuclidHits(long v);
   void SetEuclidRotation(long v);
+  void SetFreezeHold(long v);
+  void SetFreezeDecay(float v);
+  void SetFreezeShorten(float v);
   void SetReverseChance(float v);
   void SetMotifLength(long v);
   void SetVariationAmount(float v);
@@ -510,6 +528,7 @@ private:
 	MotifVariationCutProc motifVariation;
 	CallResponseCutProc callResponse;
 	EuclidCutProc euclid;
+	FreezeCutProc freeze;
 	CutProc	*strategy;
   std::vector<CutProc *> procs;
 	ListenerManager listenermanager;

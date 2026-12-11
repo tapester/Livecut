@@ -495,6 +495,11 @@ auto LivecutController::EditorDelegate::verifyView (CView* view, const UIAttribu
 			cutProcContainers[6] = view;
 			view->registerViewListener (this);
 		}
+		else if (*customViewName == "FreezeContainer")
+		{
+			cutProcContainers[7] = view;
+			view->registerViewListener (this);
+		}
 	}
 	return view;
 }

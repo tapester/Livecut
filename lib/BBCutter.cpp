@@ -614,6 +614,35 @@ void EuclidCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinblock,
   }
 }
 
+void FreezeCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinblock,
+                               long unitsdone, long totalunits, long subdiv, double spu)
+{
+  const long wanted = std::max(1L, std::lround(hold * subdiv / 4.0));
+  unitsinblock = std::min(wanted, totalunits - unitsdone);
+  const double block = double(unitsinblock) * spu;
+  double remaining = block;
+  double size = block / 4.0; // the caught slice; the repeats follow it until the block is full
+  const double smallest = block / 64.0;
+  cuts.clear();
+  for (int i = 0; remaining >= 1.0 && i < 48; ++i)
+  {
+    CutInfo cut;
+    cut.size = long(std::min(size, remaining));
+    cut.length = long(double(cut.size) * dutycycle);
+    cut.amp = Math::randomfloat(minamp, maxamp) * std::pow(gain, float(i));
+    cuts.push_back(cut);
+    remaining -= double(cut.size);
+    size = std::max(size * shrink, smallest);
+  }
+  const size_t n = cuts.size();
+  for (size_t i = 0; i < n; ++i)
+  {
+    const float phase = n > 1 ? float(i) / float(n - 1) : 0.f; // pan and pitch glide over the repeats
+    cuts[i].pan = minpan + (maxpan - minpan) * phase;
+    cuts[i].cents = mindetune + (maxdetune - mindetune) * phase;
+  }
+}
+
 //-------------------------------------------------------------------------------
 
 ListenerManager::ListenerManager()	{}
@@ -765,6 +794,7 @@ BBCutter::BBCutter(LivePlayer &player)
   procs.push_back(&motifVariation);
   procs.push_back(&callResponse);
   procs.push_back(&euclid);
+  procs.push_back(&freeze);
   
   player.SetListenerManager(&listenermanager);
 }
@@ -811,6 +841,9 @@ void BBCutter::SetAccentDepth(float v)          { beatAccent.SetDepth(v);}
 void BBCutter::SetReverseChance(float v)        { player.SetReverseChance(v);}
 void BBCutter::SetEuclidHits(long v)            { euclid.SetHits(v);}
 void BBCutter::SetEuclidRotation(long v)        { euclid.SetRotation(v);}
+void BBCutter::SetFreezeHold(long v)            { freeze.SetHold(v);}
+void BBCutter::SetFreezeDecay(float v)          { freeze.SetDecay(v);}
+void BBCutter::SetFreezeShorten(float v)        { freeze.SetShorten(v);}
 void BBCutter::SetMotifLength(long v)            { motifVariation.SetMotifLength(v);}
 void BBCutter::SetVariationAmount(float v)       { motifVariation.SetVariationAmount(v);}
 void BBCutter::SetRepeatCount(long v)            { motifVariation.SetRepeatCount(v);}

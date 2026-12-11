@@ -68,7 +68,7 @@ struct LivecutController::EditorDelegate
 	void onCutProcChanged (const Parameter& param, double newValue);
 
 
-	using CutProcContainerVector = std::array<VSTGUI::CView*, 7>;
+	using CutProcContainerVector = std::array<VSTGUI::CView*, 8>;
 	CutProcContainerVector cutProcContainers;
 
 	Steinberg::Vst::ParameterContainer& parameters;

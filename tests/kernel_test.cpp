@@ -35,6 +35,25 @@ int main ()
 			return 1;
 		}
 	}
+	// freeze: four equal repeats filling two beats, each quieter than the one before
+	{
+		FreezeCutProc proc;
+		proc.SetHold (2);
+		proc.SetDecay (1.f); // -12 dB per repeat
+		proc.SetShorten (0.f);
+		std::vector<CutInfo> cuts;
+		long block = 0;
+		proc.ChooseCuts (cuts, block, 0, 64, 16, 100.);
+		long total = 0;
+		for (auto& c : cuts)
+			total += c.size;
+		if (block != 8 || cuts.size () != 4 || total != 800 || !(cuts[1].amp < 0.26f && cuts[1].amp > 0.24f) ||
+		    !(cuts[2].amp < cuts[1].amp))
+		{
+			std::printf ("freeze wrong\n");
+			return 1;
+		}
+	}
 	// call and response must alternate across one-bar phrases
 	{
 		CallResponseCutProc proc;
@@ -103,7 +122,7 @@ int main ()
 		}
 	}
 	for (auto subDiv : SubDivValues)
-	for (int proc = 0; proc < 7; ++proc) // every cut style, including Euclid
+	for (int proc = 0; proc < 8; ++proc) // every cut style, including Euclid
 	{
 		Kernel kernel;
 		kernel.setCutProc (proc);

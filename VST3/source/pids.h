@@ -83,6 +83,9 @@ enum class ParameterID
 	BeatAccentDepth,
 	EuclidHits,
 	EuclidRotation,
+	FreezeHold,
+	FreezeDecay,
+	FreezeShorten,
 	ParameterCount
 };
 
@@ -97,8 +100,8 @@ static const constexpr std::array<uint32_t, 9> SubDivValues = {2, 4, 6, 8, 12, 1
 static const constexpr std::array<const char16_t*, 9> SubDivValueStrings = {
     u"2", u"4", u"6", u"8", u"12", u"16", u"24", u"32", u"64"};
 
-static const constexpr std::array<const char16_t*, 7> CutProcStrings = {u"CutProc11", u"WarpCut",
-    u"SQPusher", u"Beat Accent", u"Motif + Variation", u"Call + Response", u"Euclid"};
+static const constexpr std::array<const char16_t*, 8> CutProcStrings = {u"CutProc11", u"WarpCut",
+    u"SQPusher", u"Beat Accent", u"Motif + Variation", u"Call + Response", u"Euclid", u"Freeze"};
 
 static const constexpr std::array<const char16_t*, 2> CombTypeStrings = {u"FeedFwd", u"FeedBack"};
 
@@ -107,8 +110,8 @@ static constexpr std::array<ParamDesc, paramID (ParameterID::ParameterCount)>
     parameterDescriptions = {{
         {u"CutProc",
          0.,
-         [] (auto v) { return normalizedToSteps<double> (6, 0, v); },
-         {StepCount {6}},
+         [] (auto v) { return normalizedToSteps<double> (7, 0, v); },
+         {StepCount {7}},
          CutProcStrings.data ()},
         {u"SubDiv",
          0.25, // 6
@@ -207,6 +210,10 @@ static constexpr std::array<ParamDesc, paramID (ParameterID::ParameterCount)>
          [] (auto v) { return normalizedToSteps<double> (15, 1, v); }, {StepCount {15, 1}}},
         {u"Euclid Rotation", 0.,
          [] (auto v) { return normalizedToSteps<double> (15, 0, v); }, {StepCount {15}}},
+        {u"Freeze Hold", 0.3333,
+         [] (auto v) { return normalizedToSteps<double> (3, 1, v); }, {StepCount {3, 1}}},
+        {u"Freeze Decay", 0.5, [] (auto v) { return v; }, {Range {0., 100.}}},
+        {u"Freeze Shorten", 0.3, [] (auto v) { return v; }, {Range {0., 100.}}},
     }};
 
 //------------------------------------------------------------------------

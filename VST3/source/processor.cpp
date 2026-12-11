@@ -475,6 +475,21 @@ void LivecutProcessor::updateKernelParameter (ParamID pid, ParamValue value) noe
 			kernel.setEuclidRotation (value);
 			break;
 		}
+		case ParameterID::FreezeHold:
+		{
+			kernel.setFreezeHold (value);
+			break;
+		}
+		case ParameterID::FreezeDecay:
+		{
+			kernel.setFreezeDecay (value);
+			break;
+		}
+		case ParameterID::FreezeShorten:
+		{
+			kernel.setFreezeShorten (value);
+			break;
+		}
 		case ParameterID::Reverse:
 		{
 			kernel.setReverse (value);
