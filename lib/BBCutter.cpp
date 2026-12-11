@@ -415,6 +415,13 @@ void SQPusherCutProc::ChooseCuts(std::vector<CutInfo> &cuts,
         cuts[i].cents = Math::randomfloat(mindetune,maxdetune);
       }
       unitsinblock = std::max(1L, std::lround(double(subdiv)*beatsdone/4.0));
+      // stretch the fill to the whole units it occupies; it is 1.0 when the grid is fine enough
+      const double stretch = double(unitsinblock)*spu/(spb*beatsdone);
+      for(auto &cut : cuts)
+      {
+        cut.size = long(double(cut.size)*stretch);
+        cut.length = long(double(cut.length)*stretch);
+      }
       if(unitsinblock>unitsleft)
         unitsinblock=unitsleft; //will automatically interrupt cutsequence before its end
       fillpos++;
@@ -432,34 +439,23 @@ void SQPusherCutProc::ChooseCuts(std::vector<CutInfo> &cuts,
     if(beatpos == 2)
       temp=1;
     
-    unitsinblock = std::max(1L, temp*subdiv/8); // temp quavers
-    if(unitsinblock>unitsleft)
-      unitsinblock=unitsleft; //will automatically interrupt cutsequence before its end
-    
-    if(Math::randomfloat(0.0,1.0) < sqchance) // 2*temp semiquaver
+    // temp quavers, but at least one grid unit; the cuts then fill the block so a coarse
+    // or odd SubDiv (2, 4, 6, 12) leaves no gap. Unchanged where temp*subdiv/8 is whole.
+    const long nominal = std::max(1L, std::lround(temp*subdiv/8.0));
+    unitsinblock = std::min(nominal, unitsleft); // a clipped block interrupts its cuts
+
+    const bool semi = Math::randomfloat(0.0,1.0) < sqchance; // 2*temp semiquavers
+    const long n = semi ? temp*2 : temp;
+    const long l = long(double(nominal)*spu/double(n));
+    cuts.resize(n);
+    for(int i=0;i<cuts.size();i++)
     {
-      cuts.resize(temp*2);
-      for(int i=0;i<cuts.size();i++)
-      {
-        long l = long(0.25*spb);
-        cuts[i].size = l;
+      cuts[i].size = l;
+      cuts[i].length = long(double(l)*dutycycle);
+      cuts[i].amp = Math::randomfloat(minamp,maxamp);
+      cuts[i].cents = Math::randomfloat(mindetune,maxdetune);
+      if(semi)
         cuts[i].pan = Math::randomfloat(minpan,maxpan);
-        cuts[i].amp = Math::randomfloat(minamp,maxamp);
-        cuts[i].cents = Math::randomfloat(mindetune,maxdetune);
-        cuts[i].length = long(0.25*spb*dutycycle);
-      }
-    }
-    else            // or temp quaver i.e same duration
-    {
-      cuts.resize(temp);
-      for(int i=0;i<cuts.size();i++)
-      {
-        long l = long(0.5*spb);
-        cuts[i].size = l;
-        cuts[i].amp = Math::randomfloat(minamp,maxamp);
-        cuts[i].cents = Math::randomfloat(mindetune,maxdetune);
-        cuts[i].length = long(0.5*spb*dutycycle);
-      }
     }
   }
 }

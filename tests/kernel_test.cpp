@@ -105,8 +105,6 @@ int main ()
 	for (auto subDiv : SubDivValues)
 	for (int proc = 0; proc < 7; ++proc) // every cut style, including Euclid
 	{
-		if (proc == 2 && subDiv == 2)
-			continue; // known: SQPusher is mostly silent at SubDiv 2 (not caused by recent changes)
 		Kernel kernel;
 		kernel.setCutProc (proc);
 		kernel.setComb (false);
