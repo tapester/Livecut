@@ -74,6 +74,8 @@ struct Kernel : BBCutListener
 	void setActivity (double value) { bbcutter.SetActivity (value); }
 	void setAccentStrength (double value) { bbcutter.SetAccentStrength (value); }
 	void setSyncopation (double value) { bbcutter.SetSyncopation (value); }
+	void setAccentDepth (double value) { bbcutter.SetAccentDepth (value); }
+	void setReverse (double value) { bbcutter.SetReverseChance (value); }
 	void setMotifLength (int32_t value) { bbcutter.SetMotifLength (value); }
 	void setVariationAmount (double value) { bbcutter.SetVariationAmount (value); }
 	void setRepeatCount (int32_t value) { bbcutter.SetRepeatCount (value); }

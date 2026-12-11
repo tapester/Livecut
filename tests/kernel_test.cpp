@@ -14,6 +14,37 @@ static_assert (std::u16string_view (CombTypeStrings[Comb::FeedForward]) == u"Fee
 // every SubDiv plays the input most of the time
 int main ()
 {
+	// accent envelope: weak beats and split halves are quieter, strong beats keep full level
+	{
+		BeatAccentCutProc proc;
+		proc.SetAccentStrength (1.f);
+		proc.SetDepth (1.f); // -18 dB
+		std::vector<CutInfo> cuts;
+		long block = 0;
+		proc.ChooseCuts (cuts, block, 0, 64, 16, 100.);
+		if (cuts.size () != 2 || cuts[0].amp != 1.f || cuts[1].amp > 0.13f || cuts[1].amp < 0.12f)
+		{
+			std::printf ("accent envelope wrong\n");
+			return 1;
+		}
+	}
+	// reverse: with chance 1 the second cut replays the start of the block backwards
+	{
+		LivePlayer player;
+		player.SetReverseChance (1.f);
+		std::vector<CutInfo> cuts (2);
+		for (auto& c : cuts)
+			c.size = c.length = 100;
+		player.OnBlock (cuts);
+		float out[200], r;
+		for (int i = 0; i < 200; ++i)
+			player.tick (out[i], r, i < 100 ? i / 100.f : 0.f, 0.f);
+		if (!(out[110] > out[150] && out[150] > out[190]) || !(out[50] > out[10]))
+		{
+			std::printf ("reverse cut not reversed\n");
+			return 1;
+		}
+	}
 	// new algorithms: plain cut = Min pan/pitch, second half of a split = Max
 	{
 		BeatAccentCutProc proc;

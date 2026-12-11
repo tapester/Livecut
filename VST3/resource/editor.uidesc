@@ -66,6 +66,8 @@
 		<control-tag name="CallPatternLength" tag="41"/>
 		<control-tag name="CallResponseChange" tag="42"/>
 		<control-tag name="CallAlternateEvery" tag="43"/>
+		<control-tag name="Reverse" tag="44"/>
+		<control-tag name="BeatAccentDepth" tag="45"/>
 	</control-tags>
 	<template name="editor" class="CViewContainer" size="1030, 480" background-color="white" transparent="false">
 		<view class="CTextLabel" origin="20, 44" size="220, 14" title="GLOBAL" text-alignment="center" font="head" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-inset="0, 0"/>
@@ -118,6 +120,9 @@
 		<view class="CSlider" origin="20, 438" size="150, 12" control-tag="FillDuty" tooltip="Same as Duty, but for fills - the ornament cuts placed towards the end of a phrase." transparent="false" draw-back="true" draw-frame="true" draw-value="true" draw-back-color="track" draw-frame-color="edge" draw-value-color="amber" orientation="horizontal" mode="free click" wants-focus="false" zoom-factor="10" wheel-inc-value="0.05"/>
 		<view class="CTextEdit" origin="45, 451" size="100, 14" control-tag="FillDuty" tooltip="Same as Duty, but for fills - the ornament cuts placed towards the end of a phrase." font="value" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-alignment="center" text-inset="0, 0" immediate-text-change="false"/>
 		<view class="CTextLabel" origin="178, 437" size="72, 14" title="FILLDUTY" text-alignment="left" font="label" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-inset="0, 0"/>
+		<view class="CSlider" origin="280, 412" size="150, 12" control-tag="Reverse" tooltip="Chance that a cut plays backwards. The first cut of each block is live input and stays forward." transparent="false" draw-back="true" draw-frame="true" draw-value="true" draw-back-color="track" draw-frame-color="edge" draw-value-color="amber" orientation="horizontal" mode="free click" wants-focus="false" zoom-factor="10" wheel-inc-value="0.05"/>
+		<view class="CTextEdit" origin="305, 425" size="100, 14" control-tag="Reverse" tooltip="Chance that a cut plays backwards. The first cut of each block is live input and stays forward." font="value" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-alignment="center" text-inset="0, 0" immediate-text-change="false"/>
+		<view class="CTextLabel" origin="438, 411" size="72, 14" title="REVERSE" text-alignment="left" font="label" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-inset="0, 0"/>
 		<view class="CControl" origin="834, 64" size="52, 20" control-tag="Crusher" tooltip="Enable the bit crusher. Its settings are re-randomised for every cut." custom-view-name="Switch"/>
 		<view class="CTextLabel" origin="894, 67" size="80, 14" title="CRUSHER" text-alignment="left" font="label" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-inset="0, 0"/>
 		<view class="CSlider" origin="790, 96" size="150, 12" control-tag="CrusherMinBits" tooltip="Lower bound for the random bit depth per cut. Fewer bits means more distortion." transparent="false" draw-back="true" draw-frame="true" draw-value="true" draw-back-color="track" draw-frame-color="edge" draw-value-color="amber" orientation="horizontal" mode="free click" wants-focus="false" zoom-factor="10" wheel-inc-value="0.05"/>
@@ -188,7 +193,7 @@
 			<view class="CTextLabel" origin="163, 17" size="72, 14" title="ACTIVITY" text-alignment="left" font="label" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-inset="0, 0"/>
 			<view class="CView" origin="206, 2" size="20, 20" custom-view-name="AlgoInfo_sqpusher" tooltip="Click to see how this algorithm cuts the loop"/>
 		</view>
-		<view class="CViewContainer" origin="535, 44" size="230, 80" custom-view-name="BeatAccentContainer" transparent="true">
+		<view class="CViewContainer" origin="535, 44" size="230, 108" custom-view-name="BeatAccentContainer" transparent="true">
 			<view class="CTextLabel" origin="5, 0" size="220, 14" title="BEAT ACCENT" text-alignment="center" font="head" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-inset="0, 0"/>
 			<view class="CSlider" origin="5, 20" size="150, 12" control-tag="BeatAccentStrength" tooltip="Chance that a strong beat (the 1st and 3rd of the bar) is cut in two halves." transparent="false" draw-back="true" draw-frame="true" draw-value="true" draw-back-color="track" draw-frame-color="edge" draw-value-color="amber" orientation="horizontal" mode="free click" wants-focus="false" zoom-factor="10" wheel-inc-value="0.05"/>
 			<view class="CTextEdit" origin="30, 33" size="100, 14" control-tag="BeatAccentStrength" tooltip="Chance that a strong beat (the 1st and 3rd of the bar) is cut in two halves." font="value" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-alignment="center" text-inset="0, 0" immediate-text-change="false"/>
@@ -196,9 +201,12 @@
 			<view class="CSlider" origin="5, 48" size="150, 12" control-tag="BeatAccentSyncopation" tooltip="Chance that a weak beat (the 2nd and 4th of the bar) is cut in two halves." transparent="false" draw-back="true" draw-frame="true" draw-value="true" draw-back-color="track" draw-frame-color="edge" draw-value-color="amber" orientation="horizontal" mode="free click" wants-focus="false" zoom-factor="10" wheel-inc-value="0.05"/>
 			<view class="CTextEdit" origin="30, 61" size="100, 14" control-tag="BeatAccentSyncopation" tooltip="Chance that a weak beat (the 2nd and 4th of the bar) is cut in two halves." font="value" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-alignment="center" text-inset="0, 0" immediate-text-change="false"/>
 			<view class="CTextLabel" origin="163, 47" size="72, 14" title="SYNCOPE" text-alignment="left" font="label" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-inset="0, 0"/>
+			<view class="CSlider" origin="5, 76" size="150, 12" control-tag="BeatAccentDepth" tooltip="How much quieter the weak beats and the second halves of split beats are than the strong beats (0 = no difference, 100 = -18 dB)." transparent="false" draw-back="true" draw-frame="true" draw-value="true" draw-back-color="track" draw-frame-color="edge" draw-value-color="amber" orientation="horizontal" mode="free click" wants-focus="false" zoom-factor="10" wheel-inc-value="0.05"/>
+			<view class="CTextEdit" origin="30, 89" size="100, 14" control-tag="BeatAccentDepth" tooltip="How much quieter the weak beats and the second halves of split beats are than the strong beats (0 = no difference, 100 = -18 dB)." font="value" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-alignment="center" text-inset="0, 0" immediate-text-change="false"/>
+			<view class="CTextLabel" origin="163, 75" size="72, 14" title="DEPTH" text-alignment="left" font="label" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-inset="0, 0"/>
 			<view class="CView" origin="206, 2" size="20, 20" custom-view-name="AlgoInfo_beataccent" tooltip="Click to see how this algorithm cuts the loop"/>
 		</view>
-		<view class="CViewContainer" origin="535, 126" size="230, 106" custom-view-name="MotifVariationContainer" transparent="true">
+		<view class="CViewContainer" origin="535, 154" size="230, 106" custom-view-name="MotifVariationContainer" transparent="true">
 			<view class="CTextLabel" origin="5, 8" size="220, 14" title="MOTIF + VARIATION" text-alignment="center" font="head" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-inset="0, 0"/>
 			<view class="COptionMenu" origin="5, 28" size="84, 20" control-tag="MotifLength" tooltip="Length of the random split pattern, in beats (1-8). The pattern loops through the phrase." font="value" font-color="ink" back-color="cream" frame-color="edge" style-round-rect="true" round-rect-radius="4" text-alignment="center" text-inset="0, 0" immediate-text-change="false" menu-popup-style="false" menu-check-style="false"/>
 			<view class="CControl" origin="93, 28" size="20, 20" control-tag="MotifLength" tooltip="Length of the random split pattern, in beats (1-8). The pattern loops through the phrase." custom-view-name="StepMinus"/>
@@ -213,7 +221,7 @@
 			<view class="CTextLabel" origin="141, 87" size="84, 14" title="REPEATS" text-alignment="left" font="label" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-inset="0, 0"/>
 			<view class="CView" origin="206, 2" size="20, 20" custom-view-name="AlgoInfo_motif" tooltip="Click to see how this algorithm cuts the loop"/>
 		</view>
-		<view class="CViewContainer" origin="535, 234" size="230, 116" custom-view-name="CallResponseContainer" transparent="true">
+		<view class="CViewContainer" origin="535, 262" size="230, 116" custom-view-name="CallResponseContainer" transparent="true">
 			<view class="CTextLabel" origin="5, 10" size="220, 14" title="CALL + RESPONSE" text-alignment="center" font="head" font-color="ink" transparent="true" style-no-frame="true" style-no-draw="true" text-inset="0, 0"/>
 			<view class="COptionMenu" origin="5, 30" size="84, 20" control-tag="CallPatternLength" tooltip="Length of the call and response patterns, in beats (1-8)." font="value" font-color="ink" back-color="cream" frame-color="edge" style-round-rect="true" round-rect-radius="4" text-alignment="center" text-inset="0, 0" immediate-text-change="false" menu-popup-style="false" menu-check-style="false"/>
 			<view class="CControl" origin="93, 30" size="20, 20" control-tag="CallPatternLength" tooltip="Length of the call and response patterns, in beats (1-8)." custom-view-name="StepMinus"/>

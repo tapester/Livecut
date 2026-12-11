@@ -79,6 +79,8 @@ enum class ParameterID
 	CallPatternLength,
 	CallResponseChange,
 	CallAlternateEvery,
+	Reverse,
+	BeatAccentDepth,
 	ParameterCount
 };
 
@@ -197,6 +199,8 @@ static constexpr std::array<ParamDesc, paramID (ParameterID::ParameterCount)>
         {u"Response Change", 0.5, [] (auto v) { return v; }, {Range {0., 100.}}},
         {u"Alternate Every", 0.,
          [] (auto v) { return normalizedToSteps<double> (7, 1, v); }, {StepCount {7, 1}}},
+        {u"Reverse", 0., [] (auto v) { return v; }, {Range {0., 100.}}},
+        {u"Accent Depth", 0.5, [] (auto v) { return v; }, {Range {0., 100.}}},
     }};
 
 //------------------------------------------------------------------------

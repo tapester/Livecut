@@ -28,11 +28,13 @@ ITEMS = [
     (L, B, 204, 'WarpCutStraight', 'straight', 'warpcut'), (L, B, 232, 'WarpCutRegular', 'regular', 'warpcut'),
     (L, B, 260, 'WarpCutRitard', 'ritard', 'warpcut'), (L, B, 288, 'WarpCutSpeed', 'speed', 'warpcut'),
     (L, B, 344, 'SQPusherActivity', 'activity', 'sqpusher'),
+    (L, B, 412, 'Reverse', 'reverse', None),
     (L, D, 64, 'BeatAccentStrength', 'accent', 'beataccent'), (L, D, 92, 'BeatAccentSyncopation', 'syncope', 'beataccent'),
-    (S, D, 154, 'MotifLength', 'length', 'motif'), (L, D, 182, 'MotifVariationAmount', 'variation', 'motif'),
-    (S, D, 210, 'MotifRepeatCount', 'repeats', 'motif'),
-    (S, D, 264, 'CallPatternLength', 'length', 'call'), (S, D, 288, 'CallAlternateEvery', 'every', 'call'),
-    (L, D, 316, 'CallResponseChange', 'change', 'call'),
+    (L, D, 120, 'BeatAccentDepth', 'depth', 'beataccent'),
+    (S, D, 182, 'MotifLength', 'length', 'motif'), (L, D, 210, 'MotifVariationAmount', 'variation', 'motif'),
+    (S, D, 238, 'MotifRepeatCount', 'repeats', 'motif'),
+    (S, D, 292, 'CallPatternLength', 'length', 'call'), (S, D, 316, 'CallAlternateEvery', 'every', 'call'),
+    (L, D, 344, 'CallResponseChange', 'change', 'call'),
     (T, C, 64, 'Crusher', 'crusher', None),
     (L, C, 96, 'CrusherMinBits', 'minbits', None), (L, C, 124, 'CrusherMaxBits', 'maxbits', None),
     (L, C, 158, 'CrusherMinFreq', 'minfreq', None), (L, C, 186, 'CrusherMaxFreq', 'maxfreq', None),
@@ -44,13 +46,13 @@ ITEMS = [
 HEADS = [
     ('global', A + 110, 56, None), ('cutproc11', B + 110, 56, 'cutproc11'), ('warpcut', B + 110, 196, 'warpcut'),
     ('sqpusher', B + 110, 336, 'sqpusher'), ('beat accent', D + 110, 56, 'beataccent'),
-    ('motif + variation', D + 110, 146, 'motif'), ('call + response', D + 110, 256, 'call'),
+    ('motif + variation', D + 110, 174, 'motif'), ('call + response', D + 110, 284, 'call'),
     ('bitcrusher', C + 110, 56, None), ('comb', C + 110, 226, None),
 ]
 # name -> container rect (x, y, w, h); the cut styles fade when not selected
 GROUPS = {
     'cutproc11': (B - 5, 44, 230, 134), 'warpcut': (B - 5, 180, 230, 144), 'sqpusher': (B - 5, 326, 230, 50),
-    'beataccent': (D - 5, 44, 230, 80), 'motif': (D - 5, 126, 230, 106), 'call': (D - 5, 234, 230, 116),
+    'beataccent': (D - 5, 44, 230, 108), 'motif': (D - 5, 154, 230, 106), 'call': (D - 5, 262, 230, 116),
 }
 
 
@@ -81,6 +83,8 @@ HELP = {
     'WarpCutSpeed': 'Acceleration factor for warped repeats. Lower values give a more extreme speed-up or slow-down.',
     'SQPusherActivity': 'Density of fills. Higher values trigger Squarepusher-style fill patterns more often.',
     'BeatAccentStrength': 'Chance that a strong beat (the 1st and 3rd of the bar) is cut in two halves.',
+    'Reverse': 'Chance that a cut plays backwards. The first cut of each block is live input and stays forward.',
+    'BeatAccentDepth': 'How much quieter the weak beats and the second halves of split beats are than the strong beats (0 = no difference, 100 = -18 dB).',
     'BeatAccentSyncopation': 'Chance that a weak beat (the 2nd and 4th of the bar) is cut in two halves.',
     'MotifLength': 'Length of the random split pattern, in beats (1-8). The pattern loops through the phrase.',
     'MotifVariationAmount': 'Chance that each beat of the pattern flips between split and whole when it is varied.',

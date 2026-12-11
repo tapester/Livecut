@@ -460,6 +460,16 @@ void LivecutProcessor::updateKernelParameter (ParamID pid, ParamValue value) noe
 			kernel.setSyncopation (value);
 			break;
 		}
+		case ParameterID::BeatAccentDepth:
+		{
+			kernel.setAccentDepth (value);
+			break;
+		}
+		case ParameterID::Reverse:
+		{
+			kernel.setReverse (value);
+			break;
+		}
 		case ParameterID::MotifLength:
 		{
 			kernel.setMotifLength (value);

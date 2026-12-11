@@ -484,13 +484,13 @@ void BeatAccentCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinbloc
 
   cuts[0].size = long(first * spu);
   cuts[0].length = long(cuts[0].size * dutycycle);
-  cuts[0].amp = Math::randomfloat(minamp, maxamp);
+  cuts[0].amp = Math::randomfloat(minamp, maxamp) * (accentedBeat ? 1.f : ghostGain);
   SetRole(cuts[0], !accentedBeat);
   if (second > 0)
   {
     cuts[1].size = long(second * spu);
     cuts[1].length = long(cuts[1].size * dutycycle);
-    cuts[1].amp = Math::randomfloat(minamp, maxamp);
+    cuts[1].amp = Math::randomfloat(minamp, maxamp) * ghostGain;
     SetRole(cuts[1], true);
   }
 }
@@ -694,6 +694,9 @@ void LivePlayer::OnBlock(const std::vector<CutInfo> &newcuts)
     std::fill_n(inputbufferL.begin(), buffersize, 0.f);
     std::fill_n(inputbufferR.begin(), buffersize, 0.f);
     ratio = 1.0; // the first cut records the input, so it is never pitched
+    reversing = false;
+    for(size_t i=1;i<cuts.size();i++)
+      cuts[i].reverse = Math::randomfloat(0.0,1.0) < reversechance;
   }
 }
 
@@ -771,6 +774,8 @@ void	BBCutter::SetAccel(float v)               { warpcutproc.SetAccel(v);}
 void	BBCutter::SetActivity(float v)            { sqpusher.SetActivity(v);}
 void BBCutter::SetAccentStrength(float v)       { beatAccent.SetAccentStrength(v);}
 void BBCutter::SetSyncopation(float v)          { beatAccent.SetSyncopation(v);}
+void BBCutter::SetAccentDepth(float v)          { beatAccent.SetDepth(v);}
+void BBCutter::SetReverseChance(float v)        { player.SetReverseChance(v);}
 void BBCutter::SetMotifLength(long v)            { motifVariation.SetMotifLength(v);}
 void BBCutter::SetVariationAmount(float v)       { motifVariation.SetVariationAmount(v);}
 void BBCutter::SetRepeatCount(long v)            { motifVariation.SetRepeatCount(v);}

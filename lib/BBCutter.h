@@ -74,6 +74,7 @@ struct CutInfo
 	float pan;
 	float amp;
 	float cents;
+	bool reverse {false}; // play this cut backwards (never the first, which is live)
 	// bit crusher
 	float bits;
 	float sr;
@@ -212,10 +213,11 @@ public:
   BeatAccentCutProc() : accentStrength(0.7f), syncopation(0.2f) {}
   void SetAccentStrength(float v) { accentStrength = v; }
   void SetSyncopation(float v) { syncopation = v; }
+  void SetDepth(float v) { ghostGain = std::pow(10.f, -v * 18.f / 20.f); } // 0..100% = 0..-18 dB
   void ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinblock,
                   long unitsdone, long totalunits, long subdiv, double spu);
 private:
-  float accentStrength, syncopation;
+  float accentStrength, syncopation, ghostGain {0.355f}; // -9 dB
 };
 
 class MotifVariationCutProc : public CutProc
@@ -301,6 +303,7 @@ public:
   void SetFade(float v);
   void OnBlock(const std::vector<CutInfo> &newcuts);
   void SetMaxLength(long samples); // allocates: not for the audio thread
+  void SetReverseChance(float v) { reversechance = v; }
 
   inline bool tick(float &outL, float &outR,const float inL,const float inR)
   {
@@ -315,7 +318,8 @@ public:
       
       if(readindex<cuts[currentcut].length) //dutycycle on
       {
-        const double readpos = readindex*ratio;
+        double readpos = readindex*ratio;
+        if(reversing) readpos = std::max(0.0, cuts[currentcut].length*ratio - readpos - 1.0); // replay the recorded start backwards
         const long pos = long(readpos);
         const float frac = float(readpos-pos);
         const float l = sample(inputbufferL,pos)*(1-frac)+sample(inputbufferL,pos+1)*frac;
@@ -352,6 +356,7 @@ public:
         rr = amp * ((pan>0)? 1.f :  cos(pan*2*pi_4));
         
         ratio = pow(2.0,cuts[currentcut].cents/1200.0);
+        reversing = cuts[currentcut].reverse;
         // tell cut-synchrone effects
         if(listenermanager)
           listenermanager->OnCut(currentcut,cuts.size()); // allow interpolation...
@@ -382,6 +387,8 @@ private:
   long inputindex,readindex;
   float ll,lr,rl,rr;
   long fade;
+  float reversechance {0.f};
+  bool reversing {false};
   std::vector<CutInfo> cuts;
 	ListenerManager *listenermanager;
 };
@@ -415,6 +422,8 @@ public:
   void	SetActivity(float v);
   void SetAccentStrength(float v);
   void SetSyncopation(float v);
+  void SetAccentDepth(float v);
+  void SetReverseChance(float v);
   void SetMotifLength(long v);
   void SetVariationAmount(float v);
   void SetRepeatCount(long v);
