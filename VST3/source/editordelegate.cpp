@@ -490,6 +490,11 @@ auto LivecutController::EditorDelegate::verifyView (CView* view, const UIAttribu
 			cutProcContainers[5] = view;
 			view->registerViewListener (this);
 		}
+		else if (*customViewName == "EuclidContainer")
+		{
+			cutProcContainers[6] = view;
+			view->registerViewListener (this);
+		}
 	}
 	return view;
 }

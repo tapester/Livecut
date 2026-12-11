@@ -28,7 +28,8 @@ ITEMS = [
     (L, B, 204, 'WarpCutStraight', 'straight', 'warpcut'), (L, B, 232, 'WarpCutRegular', 'regular', 'warpcut'),
     (L, B, 260, 'WarpCutRitard', 'ritard', 'warpcut'), (L, B, 288, 'WarpCutSpeed', 'speed', 'warpcut'),
     (L, B, 344, 'SQPusherActivity', 'activity', 'sqpusher'),
-    (L, B, 412, 'Reverse', 'reverse', None),
+    (S, B, 398, 'EuclidHits', 'hits', 'euclid'), (S, B, 422, 'EuclidRotation', 'rotate', 'euclid'),
+    (L, B, 450, 'Reverse', 'reverse', None),
     (L, D, 64, 'BeatAccentStrength', 'accent', 'beataccent'), (L, D, 92, 'BeatAccentSyncopation', 'syncope', 'beataccent'),
     (L, D, 120, 'BeatAccentDepth', 'depth', 'beataccent'),
     (S, D, 182, 'MotifLength', 'length', 'motif'), (L, D, 210, 'MotifVariationAmount', 'variation', 'motif'),
@@ -45,13 +46,13 @@ ITEMS = [
 # text, centre x, baseline y, group
 HEADS = [
     ('global', A + 110, 56, None), ('cutproc11', B + 110, 56, 'cutproc11'), ('warpcut', B + 110, 196, 'warpcut'),
-    ('sqpusher', B + 110, 336, 'sqpusher'), ('beat accent', D + 110, 56, 'beataccent'),
+    ('sqpusher', B + 110, 336, 'sqpusher'), ('euclid', B + 110, 386, 'euclid'), ('beat accent', D + 110, 56, 'beataccent'),
     ('motif + variation', D + 110, 174, 'motif'), ('call + response', D + 110, 284, 'call'),
     ('bitcrusher', C + 110, 56, None), ('comb', C + 110, 226, None),
 ]
 # name -> container rect (x, y, w, h); the cut styles fade when not selected
 GROUPS = {
-    'cutproc11': (B - 5, 44, 230, 134), 'warpcut': (B - 5, 180, 230, 144), 'sqpusher': (B - 5, 326, 230, 50),
+    'cutproc11': (B - 5, 44, 230, 134), 'warpcut': (B - 5, 180, 230, 144), 'sqpusher': (B - 5, 326, 230, 50), 'euclid': (B - 5, 376, 230, 74),
     'beataccent': (D - 5, 44, 230, 108), 'motif': (D - 5, 154, 230, 106), 'call': (D - 5, 262, 230, 116),
 }
 
@@ -59,7 +60,8 @@ GROUPS = {
 # hover text per control tag; the first group is from LiveCut Enhanced, the cut styles after it come from the source
 HELP = {
     'CutProc': 'Cutting style. CutProc11: classic repeats with stutters. WarpCut: repeats that speed up or slow down. '
-               'SQPusher: Squarepusher-style fills. Beat Accent, Motif + Variation and Call + Response split beats.',
+               'SQPusher: Squarepusher-style fills. Beat Accent, Motif + Variation and Call + Response split beats. '
+               'Euclid: evenly spread hits that restart the start of the bar.',
     'SubDiv': 'Number of subdivisions per bar - the rhythmic grid Livecut cuts to. Higher values slice the audio finer.',
     'Seed': 'Seed for the random generator. The same seed replays the same sequence of cutting decisions.',
     'Fade': 'Fade in/out applied to every cut, in milliseconds. Longer fades soften the clicks at cut boundaries.',
@@ -85,6 +87,8 @@ HELP = {
     'BeatAccentStrength': 'Chance that a strong beat (the 1st and 3rd of the bar) is cut in two halves.',
     'Reverse': 'Chance that a cut plays backwards. The first cut of each block is live input and stays forward.',
     'BeatAccentDepth': 'How much quieter the weak beats and the second halves of split beats are than the strong beats (0 = no difference, 100 = -18 dB).',
+    'EuclidHits': 'Number of hits spread as evenly as possible over the steps of a bar (1-16). Each hit restarts the beginning of the bar.',
+    'EuclidRotation': 'Shifts the Euclid pattern forward by this many steps (0-15).',
     'BeatAccentSyncopation': 'Chance that a weak beat (the 2nd and 4th of the bar) is cut in two halves.',
     'MotifLength': 'Length of the random split pattern, in beats (1-8). The pattern loops through the phrase.',
     'MotifVariationAmount': 'Chance that each beat of the pattern flips between split and whole when it is varied.',
@@ -164,7 +168,7 @@ def write_uidesc():
     used = {i[3] for i in ITEMS} | {'CutProc'}
     o = ['<?xml version="1.0" encoding="UTF-8"?>\n<vstgui-ui-description version="1">\n'
          '\t<bitmaps>\n\t\t<bitmap name="help" path="livecut_help.png"/>\n'
-         + ''.join(f'\t\t<bitmap name="algo_{g}" path="algo_{g}.png"/>\n' for g in GROUPS) + '\t</bitmaps>\n\t<fonts>\n'
+         + ''.join(f'\t\t<bitmap name="algo_{g}" path="algo_{g}.png"/>\n' for g in GROUPS if os.path.exists(os.path.join(RES, f'algo_{g}.png'))) + '\t</bitmaps>\n\t<fonts>\n'
          '\t\t<font name="value" font-name="Exo 2" size="11"/>\n'
          '\t\t<font name="label" font-name="Exo 2" size="10"/>\n'
          '\t\t<font name="head" font-name="Exo 2" size="11" bold="true"/>\n\t</fonts>\n\t<colors>\n']
@@ -180,10 +184,11 @@ def write_uidesc():
         o.append(view('CViewContainer', x, y, w, h, 2, custom_view_name={
             'cutproc11': 'CutProc11Container', 'warpcut': 'WarpCutContainer', 'sqpusher': 'SqPusherContainer',
             'beataccent': 'BeatAccentContainer', 'motif': 'MotifVariationContainer',
-            'call': 'CallResponseContainer'}[g], transparent='true').replace('/>', '>'))
+            'call': 'CallResponseContainer', 'euclid': 'EuclidContainer'}[g], transparent='true').replace('/>', '>'))
         o.append(heads(g, x, y, 3) + controls(g, x, y, 3))
-        o.append(view('CView', w - 24, 2, 20, 20, 3, custom_view_name='AlgoInfo_' + g,
-                      tooltip='Click to see how this algorithm cuts the loop'))
+        if os.path.exists(os.path.join(RES, f'algo_{g}.png')):
+            o.append(view('CView', w - 24, 2, 20, 20, 3, custom_view_name='AlgoInfo_' + g,
+                          tooltip='Click to see how this algorithm cuts the loop'))
         o.append('\t\t</view>\n')
     o.append(view('CView', W - 80, H - 30, 44, 20, 2, custom_view_name='HelpButton', tooltip='Show the algorithm overview'))
     o.append(view('CTextLabel', W - 30, H - 30, 20, 20, 2, title='\u2026', text_alignment='center',

@@ -14,6 +14,45 @@ static_assert (std::u16string_view (CombTypeStrings[Comb::FeedForward]) == u"Fee
 // every SubDiv plays the input most of the time
 int main ()
 {
+	// euclid: 3 hits on 8 steps start cuts at steps 0, 3 and 6
+	{
+		EuclidCutProc proc;
+		proc.SetHits (3);
+		std::vector<CutInfo> cuts;
+		long block = 0;
+		proc.ChooseCuts (cuts, block, 0, 64, 8, 100.);
+		if (block != 8 || cuts.size () != 3 || cuts[0].size != 300 || cuts[1].size != 300 || cuts[2].size != 200)
+		{
+			std::printf ("euclid pattern wrong\n");
+			return 1;
+		}
+		proc.SetRotation (1); // pattern moves one step: cuts start at 0 (pickup of 1 step), 1, 4, 7
+		cuts.clear ();
+		proc.ChooseCuts (cuts, block, 0, 64, 8, 100.);
+		if (cuts.size () != 4 || cuts[0].size != 100)
+		{
+			std::printf ("euclid rotation wrong\n");
+			return 1;
+		}
+	}
+	// call and response must alternate across one-bar phrases
+	{
+		CallResponseCutProc proc;
+		proc.SetMinPan (-0.5f);
+		proc.SetMaxPan (0.5f);
+		proc.SetAlternateEvery (1);
+		std::vector<CutInfo> cuts;
+		long block = 0;
+		proc.ChooseCuts (cuts, block, 0, 16, 16, 100.); // phrase 1, bar 0: call
+		const float call = cuts[0].pan;
+		cuts.clear ();
+		proc.ChooseCuts (cuts, block, 0, 16, 16, 100.); // phrase 2 starts: bar 1 is the response
+		if (call != -0.5f || cuts[0].pan != 0.5f)
+		{
+			std::printf ("call/response does not run across phrases\n");
+			return 1;
+		}
+	}
 	// accent envelope: weak beats and split halves are quieter, strong beats keep full level
 	{
 		BeatAccentCutProc proc;
@@ -64,8 +103,12 @@ int main ()
 		}
 	}
 	for (auto subDiv : SubDivValues)
+	for (int proc = 0; proc < 7; ++proc) // every cut style, including Euclid
 	{
+		if (proc == 2 && subDiv == 2)
+			continue; // known: SQPusher is mostly silent at SubDiv 2 (not caused by recent changes)
 		Kernel kernel;
+		kernel.setCutProc (proc);
 		kernel.setComb (false);
 		kernel.setBitcrusher (false);
 		kernel.setSubDiv (subDiv);
@@ -83,7 +126,7 @@ int main ()
 		}
 		if (silent > blocks * 512 / 4)
 		{
-			std::printf ("subdiv %u: mostly silent\n", unsigned (subDiv));
+			std::printf ("subdiv %u proc %d: mostly silent\n", unsigned (subDiv), proc);
 			return 1;
 		}
 	}

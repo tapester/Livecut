@@ -465,6 +465,16 @@ void LivecutProcessor::updateKernelParameter (ParamID pid, ParamValue value) noe
 			kernel.setAccentDepth (value);
 			break;
 		}
+		case ParameterID::EuclidHits:
+		{
+			kernel.setEuclidHits (value);
+			break;
+		}
+		case ParameterID::EuclidRotation:
+		{
+			kernel.setEuclidRotation (value);
+			break;
+		}
 		case ParameterID::Reverse:
 		{
 			kernel.setReverse (value);

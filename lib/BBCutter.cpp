@@ -503,10 +503,10 @@ void MotifVariationCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsin
   const long nextBeatUnit = ((beat + 1) * subdiv + 3) / 4;
   unitsinblock = std::min(nextBeatUnit - unitInBar, totalunits - unitsdone);
 
-  const long totalBeat = unitsdone * 4 / subdiv;
+  const long totalBeat = AbsoluteUnits(unitsdone, totalunits) * 4 / subdiv; // runs on across phrases
   const long cycle = totalBeat / motifLength;
   const long group = cycle / repeatCount;
-  if (unitsdone == 0 || motif.size() != static_cast<size_t>(motifLength))
+  if (motif.size() != static_cast<size_t>(motifLength))
   {
     motif.resize(motifLength);
     for (auto &&split : motif)
@@ -549,22 +549,24 @@ void CallResponseCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinbl
   const long nextBeatUnit = ((beat + 1) * subdiv + 3) / 4;
   unitsinblock = std::min(nextBeatUnit - unitInBar, totalunits - unitsdone);
 
-  if (unitsdone == 0 || callPattern.size() != static_cast<size_t>(patternLength))
+  // position counted over all phrases, so call and response alternate even with one-bar phrases
+  const long absolute = AbsoluteUnits(unitsdone, totalunits);
+  if (callPattern.size() != static_cast<size_t>(patternLength))
   {
     callPattern.resize(patternLength);
-    responsePattern.resize(patternLength);
+    responseRoll.resize(patternLength);
     for (size_t i = 0; i < callPattern.size(); ++i)
     {
       callPattern[i] = Math::randomfloat(0.f, 1.f) < 0.5f;
-      responsePattern[i] = Math::randomfloat(0.f, 1.f) < responseChange
-          ? !callPattern[i] : callPattern[i];
+      responseRoll[i] = Math::randomfloat(0.f, 1.f);
     }
   }
 
-  const long bar = unitsdone / subdiv;
+  const long bar = absolute / subdiv;
   const bool response = (bar / alternateEvery) % 2 != 0;
-  const long beatInPhrase = unitsdone * 4 / subdiv;
-  const bool split = (response ? responsePattern : callPattern)[beatInPhrase % patternLength]
+  const size_t step = size_t((absolute * 4 / subdiv) % patternLength);
+  const bool changed = responseRoll[step] < responseChange;
+  const bool split = (response && changed ? !callPattern[step] : callPattern[step])
       && unitsinblock > 1;
   const long first = split ? std::max(1L, unitsinblock / 2) : unitsinblock;
   const long second = unitsinblock - first;
@@ -579,6 +581,35 @@ void CallResponseCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinbl
     cuts[1].length = long(cuts[1].size * dutycycle);
     cuts[1].amp = Math::randomfloat(minamp, maxamp);
     SetRole(cuts[1], true);
+  }
+}
+
+void EuclidCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinblock,
+                               long unitsdone, long totalunits, long subdiv, double spu)
+{
+  const long steps = subdiv;
+  const long h = std::min(hits, steps);
+  const long rot = rotation % steps;
+  const long unitInBar = unitsdone % steps;
+  const long remaining = std::min(steps - unitInBar, totalunits - unitsdone);
+  unitsinblock = remaining; // the block is the rest of the bar; each hit starts a new cut
+  long bounds[66];
+  long n = 0;
+  bounds[n++] = 0;
+  for (long k = 1; k < remaining; ++k)
+  {
+    const long shifted = (unitInBar + k - rot + steps) % steps;
+    if ((shifted * h) % steps < h) // evenly spread hits, e.g. 3 of 8 -> x..x..x.
+      bounds[n++] = k;
+  }
+  bounds[n] = remaining;
+  cuts.resize(n);
+  for (long i = 0; i < n; ++i)
+  {
+    cuts[i].size = long((bounds[i + 1] - bounds[i]) * spu);
+    cuts[i].length = long(cuts[i].size * dutycycle);
+    cuts[i].amp = Math::randomfloat(minamp, maxamp);
+    SetRole(cuts[i], i > 0); // the first cut is live input, the others retrigger the start of the bar
   }
 }
 
@@ -732,6 +763,7 @@ BBCutter::BBCutter(LivePlayer &player)
   procs.push_back(&beatAccent);
   procs.push_back(&motifVariation);
   procs.push_back(&callResponse);
+  procs.push_back(&euclid);
   
   player.SetListenerManager(&listenermanager);
 }
@@ -776,6 +808,8 @@ void BBCutter::SetAccentStrength(float v)       { beatAccent.SetAccentStrength(v
 void BBCutter::SetSyncopation(float v)          { beatAccent.SetSyncopation(v);}
 void BBCutter::SetAccentDepth(float v)          { beatAccent.SetDepth(v);}
 void BBCutter::SetReverseChance(float v)        { player.SetReverseChance(v);}
+void BBCutter::SetEuclidHits(long v)            { euclid.SetHits(v);}
+void BBCutter::SetEuclidRotation(long v)        { euclid.SetRotation(v);}
 void BBCutter::SetMotifLength(long v)            { motifVariation.SetMotifLength(v);}
 void BBCutter::SetVariationAmount(float v)       { motifVariation.SetVariationAmount(v);}
 void BBCutter::SetRepeatCount(long v)            { motifVariation.SetRepeatCount(v);}
@@ -880,6 +914,7 @@ void	BBCutter::Unit(long bar, long sd)
 void	BBCutter::Reset()
 {
   totalunits = unitsdone = unitsinblock = unitsinsideblock = 0;
+  for(CutProc *proc : procs) proc->ResetPosition();
 }
 
 void	BBCutter::SetPosition(long bar, long sd)

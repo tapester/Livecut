@@ -89,6 +89,7 @@ enum CutId
   kBeatAccent,
   kMotifVariation,
   kCallResponse,
+  kEuclid,
   kAll,
   kNumCutProcs
 };
@@ -113,6 +114,8 @@ public:
   void SetMinPhraseLength(long v);
   void SetMaxPhraseLength(long v);
   
+  // forget the position when playback restarts or the grid changes
+  virtual void ResetPosition() { unitsBefore = lastTotal = 0; started = false; }
   virtual long ChoosePhraseLength();
   virtual void ChooseCuts(std::vector<CutInfo> &cuts,
                           long &unitsinblock,
@@ -122,6 +125,19 @@ public:
                           double spu);
   
 protected:
+  // units since the first phrase, so patterns can run on across phrase boundaries
+  long AbsoluteUnits(long unitsdone, long totalunits)
+  {
+    if(unitsdone==0)
+    {
+      if(started) unitsBefore += lastTotal;
+      started = true;
+    }
+    lastTotal = totalunits;
+    return unitsBefore + unitsdone;
+  }
+  long unitsBefore {0}, lastTotal {0};
+  bool started {false};
   // plain cuts get the Min pan/pitch, "special" ones (second half, mutated, response) get the Max
   void SetRole(CutInfo &c, bool special) const { c.pan = special ? maxpan : minpan; c.cents = special ? maxdetune : mindetune; }
   float minamp,maxamp,minpan,maxpan,mindetune,maxdetune,dutycycle,filldutycycle;
@@ -227,6 +243,7 @@ public:
   void SetMotifLength(long v) { motifLength = std::max(1L, std::min(v, 8L)); }
   void SetVariationAmount(float v) { variationAmount = v; }
   void SetRepeatCount(long v) { repeatCount = std::max(1L, std::min(v, 8L)); }
+  void ResetPosition() override { CutProc::ResetPosition(); activeMotif = motif; activeGroup = 0; }
   void ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinblock,
                   long unitsdone, long totalunits, long subdiv, double spu);
 private:
@@ -238,7 +255,7 @@ private:
 class CallResponseCutProc : public CutProc
 {
 public:
-  CallResponseCutProc() : patternLength(4), alternateEvery(1), responseChange(0.5f) { callPattern.reserve(8); responsePattern.reserve(8); }
+  CallResponseCutProc() : patternLength(4), alternateEvery(1), responseChange(0.5f) { callPattern.reserve(8); responseRoll.reserve(8); }
   void SetPatternLength(long v) { patternLength = std::max(1L, std::min(v, 8L)); }
   void SetResponseChange(float v) { responseChange = v; }
   void SetAlternateEvery(long v) { alternateEvery = std::max(1L, std::min(v, 8L)); }
@@ -247,7 +264,20 @@ public:
 private:
   long patternLength, alternateEvery;
   float responseChange;
-  std::vector<bool> callPattern, responsePattern;
+  std::vector<bool> callPattern;
+  std::vector<float> responseRoll; // per beat; the Change slider compares against it, so it acts live
+};
+
+// hits spread as evenly as possible over the steps of a bar; each hit restarts the recorded start of the bar
+class EuclidCutProc : public CutProc
+{
+public:
+  void SetHits(long v) { hits = std::max(1L, std::min(v, 16L)); }
+  void SetRotation(long v) { rotation = std::max(0L, std::min(v, 15L)); }
+  void ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinblock,
+                  long unitsdone, long totalunits, long subdiv, double spu);
+private:
+  long hits {5}, rotation {0};
 };
 
 //-------------------------------------------------------------------------------
@@ -423,6 +453,8 @@ public:
   void SetAccentStrength(float v);
   void SetSyncopation(float v);
   void SetAccentDepth(float v);
+  void SetEuclidHits(long v);
+  void SetEuclidRotation(long v);
   void SetReverseChance(float v);
   void SetMotifLength(long v);
   void SetVariationAmount(float v);
@@ -476,6 +508,7 @@ private:
 	BeatAccentCutProc beatAccent;
 	MotifVariationCutProc motifVariation;
 	CallResponseCutProc callResponse;
+	EuclidCutProc euclid;
 	CutProc	*strategy;
   std::vector<CutProc *> procs;
 	ListenerManager listenermanager;
