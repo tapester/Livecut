@@ -70,6 +70,8 @@ struct LivecutController::EditorDelegate
 
 	using CutProcContainerVector = std::array<VSTGUI::CView*, 8>;
 	CutProcContainerVector cutProcContainers;
+	CutProcContainerVector badges; // the ACTIVE marks, same order
+	class RangeSlider* lastRange {nullptr}; // pairs a RangeHi with the RangeLo created just before it
 
 	Steinberg::Vst::ParameterContainer& parameters;
 

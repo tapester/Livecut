@@ -20,6 +20,11 @@
 
 #include "editordelegate.h"
 #include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
 #include "parameter.h"
 #include "pids.h"
 
@@ -162,6 +167,8 @@ public:
 
 	void onMouseMoveEvent (MouseMoveEvent& event) override
 	{
+		if (!dragging) // also called for plain hovering
+			return;
 		if (dragging)
 		{
 			moved = moved || std::abs (lastY - event.mousePosition.y) > 3;
@@ -235,11 +242,11 @@ public:
 		if (icon)
 		{
 			r.inset (1.5, 1.5);
-			context->setFillColor (hover ? CColor (0xf2, 0x9a, 0x12) : CColor (0x2a, 0x2a, 0x2a));
+			context->setFillColor (hover ? CColor (0xf2, 0x9a, 0x12) : CColor (0xff, 0xff, 0xff));
 			context->setFrameColor ({0xf2, 0x9a, 0x12});
 			context->setLineWidth (1.5);
 			context->drawEllipse (r, kDrawFilledAndStroked);
-			context->setFontColor (hover ? kBlackCColor : CColor (0xf2, 0x9a, 0x12));
+			context->setFontColor (hover ? kBlackCColor : CColor (0xa8, 0x66, 0x0a));
 			context->drawString ("i", r, kCenterText);
 		}
 		else
@@ -331,6 +338,187 @@ private:
 };
 
 //------------------------------------------------------------------------
+// the Max parameter of a range slider: never drawn, it only carries the value and its host connection
+class RangeMax : public CControl
+{
+public:
+	RangeMax () : CControl ({0, 0, 1, 1}) {}
+	void setValue (float v) override
+	{
+		CControl::setValue (v);
+		if (owner)
+			owner->invalid ();
+	}
+	void draw (CDrawContext*) override { setDirty (false); }
+	CView* owner {nullptr};
+	CLASS_METHODS_NOCOPY (RangeMax, CControl);
+};
+
+//------------------------------------------------------------------------
+// two thumbs on one track: this control is the Min parameter, `max` the Max parameter
+class RangeSlider : public CControl
+{
+public:
+	static constexpr double trackW = 82., margin = 6.;
+
+	RangeSlider (CFontRef font, const Steinberg::Vst::ParameterContainer& params)
+	: CControl ({0, 0, 146, 14}), font (font), params (params)
+	{
+	}
+
+	void draw (CDrawContext* context) override
+	{
+		auto r = getViewSize ();
+		context->setDrawMode (kAntiAliasing);
+		CRect track (r.left, r.top + 3, r.left + trackW, r.bottom - 3);
+		context->setFillColor ({0xdd, 0xdd, 0xdd});
+		context->setFrameColor ({0xc4, 0xc4, 0xc4});
+		context->drawRect (track, kDrawFilledAndStroked);
+		auto x0 = thumbX (getValueNormalized ()), x1 = thumbX (maxValue ());
+		context->setFillColor ({0xf2, 0xa2, 0x2c});
+		context->drawRect ({r.left + x0, track.top + 1, r.left + x1, track.bottom - 1}, kDrawFilled);
+		context->setLineWidth (2.);
+		context->setFrameColor ({0xd9, 0x89, 0x00});
+		context->setFillColor (kWhiteCColor);
+		for (auto x : {x0, x1})
+			context->drawEllipse ({r.left + x - 5.5, r.top + 1.5, r.left + x + 5.5, r.bottom - 1.5},
+			                      kDrawFilledAndStroked);
+		context->setFont (font);
+		context->setFontColor ({0x33, 0x33, 0x33});
+		context->drawString (UTF8String (text ()), {r.left + trackW + 6, r.top, r.right, r.bottom}, kRightText);
+		setDirty (false);
+	}
+
+	void onMouseDownEvent (MouseDownEvent& event) override
+	{
+		auto p = event.mousePosition; // in the parent's space, like getViewSize ()
+		p.offset (-getViewSize ().left, -getViewSize ().top);
+		if (!event.buttonState.isLeft () || p.x > trackW + 3)
+			return;
+		auto v = valueAt (p.x);
+		auto lo = getValueNormalized (), hi = maxValue ();
+		dragging = true;
+		dragMax = v > lo && (v >= hi || v - lo > hi - v || lo == hi);
+		target ().beginEdit ();
+		move (v);
+		event.consumed = true;
+	}
+
+	void onMouseMoveEvent (MouseMoveEvent& event) override
+	{
+		if (!dragging) // also called for plain hovering
+			return;
+		auto p = event.mousePosition; // in the parent's space, like getViewSize ()
+		p.offset (-getViewSize ().left, -getViewSize ().top);
+		move (valueAt (p.x));
+		event.consumed = true;
+	}
+
+	void onMouseUpEvent (MouseUpEvent& event) override
+	{
+		if (!dragging)
+			return;
+		dragging = false;
+		target ().endEdit ();
+		event.consumed = true;
+	}
+
+	CLASS_METHODS_NOCOPY (RangeSlider, CControl);
+	RangeMax* max {nullptr};
+
+private:
+	CControl& target () { return dragMax && max ? static_cast<CControl&> (*max) : *this; }
+	float maxValue () const { return max ? max->getValueNormalized () : getValueNormalized (); }
+	static double thumbX (double v) { return margin + v * (trackW - 2 * margin); }
+	static double valueAt (double x) { return std::clamp ((x - margin) / (trackW - 2 * margin), 0., 1.); }
+
+	void move (double v)
+	{
+		auto param = params.getParameter (static_cast<Steinberg::Vst::ParamID> (getTag ()));
+		if (param && param->getInfo ().stepCount > 0)
+			v = std::round (v * param->getInfo ().stepCount) / param->getInfo ().stepCount;
+		target ().setValueNormalized (static_cast<float> (v));
+		target ().valueChanged ();
+	}
+
+	// "lo - hi" in the parameters' own text; the unit is only shown once
+	std::string text () const
+	{
+		auto str = [&] (int32_t tag, float v) {
+			Steinberg::Vst::String128 s {};
+			if (auto p = params.getParameter (static_cast<Steinberg::Vst::ParamID> (tag)))
+				p->toString (v, s);
+			std::string out;
+			for (auto c : s)
+				if (c == 0)
+					break;
+				else
+					out += c < 128 ? static_cast<char> (c) : '?';
+			return out;
+		};
+		// 22270 -> 22.3k, so that "Hz" ranges fit next to the track
+		auto kilo = [] (std::string t) {
+			auto n = std::atof (t.c_str ());
+			if (std::fabs (n) < 10000.)
+				return t;
+			char b[16];
+			std::snprintf (b, sizeof (b), "%.1fk", n / 1000.);
+			return std::string (b);
+		};
+		auto lo = kilo (str (getTag (), getValueNormalized ()));
+		while (!lo.empty () && !std::isdigit (static_cast<unsigned char> (lo.back ())) && lo.back () != 'k')
+			lo.pop_back ();
+		auto hi = kilo (str (max ? max->getTag () : getTag (), maxValue ()));
+		return lo + (lo.size () + hi.size () > 9 ? "-" : " - ") + hi;
+	}
+
+	SharedPointer<CFontDesc> font;
+	const Steinberg::Vst::ParameterContainer& params;
+	bool dragMax {false}, dragging {false};
+};
+
+//------------------------------------------------------------------------
+// the coloured dot in front of a card title; the colour is part of the view name
+class DotView : public CView
+{
+public:
+	DotView (CColor color) : CView ({0, 0, 9, 9}), color (color) {}
+	void draw (CDrawContext* context) override
+	{
+		context->setDrawMode (kAntiAliasing);
+		context->setFillColor (color);
+		context->drawEllipse (getViewSize (), kDrawFilled);
+		setDirty (false);
+	}
+
+private:
+	CColor color;
+};
+
+//------------------------------------------------------------------------
+// the orange "ACTIVE" mark on the selected cut style
+class ActiveBadge : public CView
+{
+public:
+	ActiveBadge (CFontRef font) : CView ({0, 0, 54, 14}), font (font) {}
+	void draw (CDrawContext* context) override
+	{
+		auto r = getViewSize ();
+		context->setDrawMode (kAntiAliasing);
+		context->setFillColor ({0xf2, 0xa2, 0x2c});
+		if (auto path = owned (context->createRoundRectGraphicsPath (r, 7.)))
+			context->drawGraphicsPath (path, CDrawContext::kPathFilled);
+		context->setFont (font);
+		context->setFontColor ({0x5a, 0x3a, 0x00});
+		context->drawString ("ACTIVE", r, kCenterText);
+		setDirty (false);
+	}
+
+private:
+	SharedPointer<CFontDesc> font;
+};
+
+//------------------------------------------------------------------------
 void LivecutController::EditorDelegate::init ()
 {
 	if (auto param = getParameterByIndex (paramID (ParameterID::CutProc)))
@@ -339,6 +527,7 @@ void LivecutController::EditorDelegate::init ()
 		    [this] (const auto& param, auto value) { onCutProcChanged (param, value); });
 	}
 	std::fill (cutProcContainers.begin (), cutProcContainers.end (), nullptr);
+	std::fill (badges.begin (), badges.end (), nullptr);
 }
 
 //------------------------------------------------------------------------
@@ -353,6 +542,8 @@ void LivecutController::EditorDelegate::onCutProcChanged (const Parameter& param
 	auto index = static_cast<uint32_t> (param.toPlain (newValue));
 	for (auto i = 0u; i < cutProcContainers.size (); ++i)
 	{
+		if (badges[i])
+			badges[i]->setVisible (index == i);
 		if (cutProcContainers[i])
 		{
 			cutProcContainers[i]->addAnimation (
@@ -417,6 +608,30 @@ auto LivecutController::EditorDelegate::createCustomView (UTF8StringPtr name,
 		return new HelpButton (description->getBitmap ("help"), description->getFont ("head"), false);
 	if (std::string_view (name).substr (0, 9) == "AlgoInfo_") // round "i": only its tooltip, no popup
 		return new HelpButton (nullptr, description->getFont ("head"), true);
+	if (name == std::string_view ("RangeLo"))
+	{
+		lastRange = new RangeSlider (description->getFont ("label"), parameters);
+		lastRange->setListener (editor);
+		return lastRange;
+	}
+	if (name == std::string_view ("RangeHi") && lastRange) // always created right after its RangeLo
+	{
+		auto hi = new RangeMax ();
+		hi->owner = lastRange;
+		hi->setListener (editor);
+		lastRange->max = hi;
+		return hi;
+	}
+	if (std::string_view (name).substr (0, 4) == "Dot_")
+		return new DotView (CColor (static_cast<uint8_t> (std::stoi (std::string (name + 4, 2), nullptr, 16)),
+		                            static_cast<uint8_t> (std::stoi (std::string (name + 6, 2), nullptr, 16)),
+		                            static_cast<uint8_t> (std::stoi (std::string (name + 8, 2), nullptr, 16))));
+	if (std::string_view (name).substr (0, 12) == "ActiveBadge_")
+	{
+		auto badge = new ActiveBadge (description->getFont ("label"));
+		badges[name[12] - '0'] = badge;
+		return badge;
+	}
 	if (name == std::string_view ("Switch"))
 	{
 		auto sw = new SwitchView (description->getFont ("label"));
@@ -510,6 +725,11 @@ void LivecutController::EditorDelegate::viewWillDelete (CView* view)
 	auto it2 = std::find (cutProcContainers.begin (), cutProcContainers.end (), view);
 	if (it2 != cutProcContainers.end ())
 		*it2 = nullptr;
+	auto it3 = std::find (badges.begin (), badges.end (), view);
+	if (it3 != badges.end ())
+		*it3 = nullptr;
+	if (view == lastRange)
+		lastRange = nullptr;
 }
 
 #endif
