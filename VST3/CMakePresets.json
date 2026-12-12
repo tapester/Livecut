@@ -20,6 +20,7 @@
       "displayName": "macOS Apple silicon",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/../build/macos-arm64",
+      "environment": { "XCODE_VERSION": "15" },
       "condition": {
         "type": "equals",
         "lhs": "${hostSystemName}",
