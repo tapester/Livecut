@@ -68,7 +68,7 @@ struct LivecutController::EditorDelegate
 	void onCutProcChanged (const Parameter& param, double newValue);
 
 
-	using CutProcContainerVector = std::array<VSTGUI::CView*, 8>;
+	using CutProcContainerVector = std::array<VSTGUI::CView*, 9>;
 	CutProcContainerVector cutProcContainers;
 	CutProcContainerVector badges; // the ACTIVE marks, same order
 	class RangeSlider* lastRange {nullptr}; // pairs a RangeHi with the RangeLo created just before it

@@ -74,6 +74,7 @@ struct CutInfo
 	float pan;
 	float amp;
 	float cents;
+	long offset {0};      // start of the replay inside the recorded block (samples); 0 = its beginning
 	bool reverse {false}; // play this cut backwards (never the first, which is live)
 	// bit crusher
 	float bits;
@@ -91,6 +92,7 @@ enum CutId
   kCallResponse,
   kEuclid,
   kFreeze,
+  kScatter,
   kAll,
   kNumCutProcs
 };
@@ -296,6 +298,19 @@ private:
   float gain {0.5f}, shrink {0.88f};
 };
 
+// the first slice is live input; every other slice replays a random, already recorded part of the bar
+class ScatterCutProc : public CutProc
+{
+public:
+  void SetSpread(float v) { spread = v; }                          // 0 = always the start of the bar, 1 = anywhere recorded
+  void SetGrain(long v) { grain = std::max(1L, std::min(v, 4L)); } // slice = 1 beat, 1/2, 1/4, 1/8 beat
+  void ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinblock,
+                  long unitsdone, long totalunits, long subdiv, double spu);
+private:
+  float spread {0.5f};
+  long grain {2};
+};
+
 //-------------------------------------------------------------------------------
 /*
  the BBCutter has to notify about phrase, blocks and units
@@ -365,7 +380,8 @@ public:
       if(readindex<cuts[currentcut].length) //dutycycle on
       {
         double readpos = readindex*ratio;
-        if(reversing) readpos = std::max(0.0, cuts[currentcut].length*ratio - readpos - 1.0); // replay the recorded start backwards
+        if(reversing) readpos = std::max(0.0, cuts[currentcut].length*ratio - readpos - 1.0); // replay the recorded slice backwards
+        readpos += cuts[currentcut].offset;
         const long pos = long(readpos);
         const float frac = float(readpos-pos);
         const float l = sample(inputbufferL,pos)*(1-frac)+sample(inputbufferL,pos+1)*frac;
@@ -474,6 +490,8 @@ public:
   void SetFreezeHold(long v);
   void SetFreezeDecay(float v);
   void SetFreezeShorten(float v);
+  void SetScatterSpread(float v);
+  void SetScatterGrain(long v);
   void SetReverseChance(float v);
   void SetMotifLength(long v);
   void SetVariationAmount(float v);
@@ -529,6 +547,7 @@ private:
 	CallResponseCutProc callResponse;
 	EuclidCutProc euclid;
 	FreezeCutProc freeze;
+	ScatterCutProc scatter;
 	CutProc	*strategy;
   std::vector<CutProc *> procs;
 	ListenerManager listenermanager;

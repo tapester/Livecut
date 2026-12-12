@@ -54,6 +54,43 @@ int main ()
 			return 1;
 		}
 	}
+	// scatter: eight half-beat slices; each replays a grid position that was recorded before it starts
+	for (float spread : {0.f, 1.f})
+	{
+		ScatterCutProc proc;
+		proc.SetGrain (2);
+		proc.SetSpread (spread);
+		std::vector<CutInfo> cuts;
+		long block = 0, total = 0, last = 0;
+		for (int round = 0; round < 50; ++round)
+		{
+			proc.ChooseCuts (cuts, block, 0, 64, 16, 100.);
+			total = 0;
+			for (size_t i = 0; i < cuts.size (); ++i)
+			{
+				const auto& c = cuts[i];
+				const bool ok = c.offset % 100 == 0 && (i == 0 ? c.offset == 0 : c.offset + c.length <= total) &&
+				                (spread > 0.f || c.offset == 0);
+				if (!ok)
+				{
+					std::printf ("scatter offset wrong: cut %d offset %ld start %ld\n", int (i), c.offset, total);
+					return 1;
+				}
+				total += c.size;
+				last = std::max (last, c.offset);
+			}
+			if (block != 16 || cuts.size () != 8 || total != 1600)
+			{
+				std::printf ("scatter layout wrong\n");
+				return 1;
+			}
+		}
+		if ((spread > 0.f) != (last > 0)) // spread 1 must reach beyond the start sometime
+		{
+			std::printf ("scatter spread has no effect\n");
+			return 1;
+		}
+	}
 	// call and response must alternate across one-bar phrases
 	{
 		CallResponseCutProc proc;
@@ -103,6 +140,24 @@ int main ()
 			return 1;
 		}
 	}
+	// scatter: the second cut starts 60 samples into the recorded block, not at its beginning
+	{
+		LivePlayer player;
+		std::vector<CutInfo> cuts (2);
+		for (auto& c : cuts)
+			c.size = c.length = 100;
+		cuts[1].offset = 60;
+		cuts[1].length = 40; // the recording must cover 60 + 40 samples
+		player.OnBlock (cuts);
+		float out[200], r;
+		for (int i = 0; i < 200; ++i)
+			player.tick (out[i], r, i < 100 ? i / 100.f : 0.f, 0.f);
+		if (!(out[120] > 0.55f && out[120] < 0.85f)) // ~0.60 + 20/100 of the ramp
+		{
+			std::printf ("scatter offset not replayed: %f\n", out[120]);
+			return 1;
+		}
+	}
 	// new algorithms: plain cut = Min pan/pitch, second half of a split = Max
 	{
 		BeatAccentCutProc proc;
@@ -122,7 +177,7 @@ int main ()
 		}
 	}
 	for (auto subDiv : SubDivValues)
-	for (int proc = 0; proc < 8; ++proc) // every cut style, including Euclid
+	for (int proc = 0; proc < 9; ++proc) // every cut style, including Scatter
 	{
 		Kernel kernel;
 		kernel.setCutProc (proc);

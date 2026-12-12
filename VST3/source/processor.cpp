@@ -490,6 +490,16 @@ void LivecutProcessor::updateKernelParameter (ParamID pid, ParamValue value) noe
 			kernel.setFreezeShorten (value);
 			break;
 		}
+		case ParameterID::ScatterSpread:
+		{
+			kernel.setScatterSpread (value);
+			break;
+		}
+		case ParameterID::ScatterGrain:
+		{
+			kernel.setScatterGrain (value);
+			break;
+		}
 		case ParameterID::Reverse:
 		{
 			kernel.setReverse (value);

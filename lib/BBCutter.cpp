@@ -614,6 +614,32 @@ void EuclidCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinblock,
   }
 }
 
+void ScatterCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinblock,
+                                long unitsdone, long totalunits, long subdiv, double spu)
+{
+  const long remaining = std::min(subdiv - unitsdone % subdiv, totalunits - unitsdone); // the rest of the bar
+  unitsinblock = remaining;
+  const long slice = std::min(remaining, std::max(1L, long(std::lround(subdiv / double(4L << (grain - 1))))));
+  cuts.clear();
+  for (long u = 0; u < remaining; u += slice)
+  {
+    CutInfo cut;
+    const long units = std::min(slice, remaining - u);
+    cut.size = long(units * spu);
+    cut.length = long(cut.size * dutycycle);
+    cut.amp = Math::randomfloat(minamp, maxamp);
+    SetRole(cut, u > 0);
+    if (u > 0) // only what was recorded before this cut starts can be replayed
+    {
+      const double needed = double(cut.length) * std::pow(2.0, cut.cents / 1200.0) + 2.0;
+      const long maxk = std::max(0L, long(std::floor((u * spu - needed) / spu)));
+      const long k = std::min(maxk, long(Math::randomfloat(0.f, 1.f) * spread * float(maxk + 1)));
+      cut.offset = long(k * spu);
+    }
+    cuts.push_back(cut);
+  }
+}
+
 void FreezeCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinblock,
                                long unitsdone, long totalunits, long subdiv, double spu)
 {
@@ -751,6 +777,12 @@ void LivePlayer::OnBlock(const std::vector<CutInfo> &newcuts)
       cut.size = std::min(cut.size, capacity);
       cut.length = std::min(cut.length, capacity);
       buffersize = std::max(buffersize, cut.size);
+      if(cut.offset > 0) // scattered replay: the recording has to reach the end of the replayed part
+      {
+        const long span = long(cut.length*pow(2.0,cut.cents/1200.0)) + 2;
+        cut.offset = std::max(0L, std::min(cut.offset, capacity - span));
+        buffersize = std::max(buffersize, std::min(capacity, cut.offset + span));
+      }
     }
     std::fill_n(inputbufferL.begin(), buffersize, 0.f);
     std::fill_n(inputbufferR.begin(), buffersize, 0.f);
@@ -795,6 +827,7 @@ BBCutter::BBCutter(LivePlayer &player)
   procs.push_back(&callResponse);
   procs.push_back(&euclid);
   procs.push_back(&freeze);
+  procs.push_back(&scatter);
   
   player.SetListenerManager(&listenermanager);
 }
@@ -844,6 +877,8 @@ void BBCutter::SetEuclidRotation(long v)        { euclid.SetRotation(v);}
 void BBCutter::SetFreezeHold(long v)            { freeze.SetHold(v);}
 void BBCutter::SetFreezeDecay(float v)          { freeze.SetDecay(v);}
 void BBCutter::SetFreezeShorten(float v)        { freeze.SetShorten(v);}
+void BBCutter::SetScatterSpread(float v)        { scatter.SetSpread(v);}
+void BBCutter::SetScatterGrain(long v)          { scatter.SetGrain(v);}
 void BBCutter::SetMotifLength(long v)            { motifVariation.SetMotifLength(v);}
 void BBCutter::SetVariationAmount(float v)       { motifVariation.SetVariationAmount(v);}
 void BBCutter::SetRepeatCount(long v)            { motifVariation.SetRepeatCount(v);}

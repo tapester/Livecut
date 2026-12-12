@@ -47,7 +47,8 @@ COLS = [
         ('call', 'CALL + RESPONSE', '4dd0e1', True, [
             (S, 'Length', 'CallPatternLength'), (S, 'Every', 'CallAlternateEvery'),
             (L, 'Change', 'CallResponseChange')])]),
-    ('EFFECTS', [
+    ('SCATTER & EFFECTS', [
+        ('scatter', 'SCATTER', 'e57373', True, [(L, 'Spread', 'ScatterSpread'), (S, 'Grain', 'ScatterGrain')]),
         ('crusher', 'BITCRUSHER', '9aa8bd', False, [
             (T, 'Crusher', 'Crusher'), (R, 'Bits', 'CrusherMinBits', 'CrusherMaxBits'),
             (R, 'Freq', 'CrusherMinFreq', 'CrusherMaxFreq')]),
@@ -65,6 +66,9 @@ for ci, (_, cards) in enumerate(COLS):
         y += h + CARD_GAP
 # the cut styles, in CutProc menu order; the fade container of each is looked up by the delegate
 GROUPS = {k: v[4:] for k, v in CARDS.items() if v[2]}
+# the CutProc menu order; the delegate's ACTIVE badges and fade containers use these positions
+ORDER = ['cutproc11', 'warpcut', 'sqpusher', 'beataccent', 'motif', 'call', 'euclid', 'freeze', 'scatter']
+assert sorted(ORDER) == sorted(GROUPS)
 ITEMS = [(r[0], 0, 0, r[2]) + tuple(r[3:]) for v in CARDS.values() for r in v[3]]
 ITEMS += [(R, 0, 0, r[3]) for v in CARDS.values() for r in v[3] if r[0] == R]  # the Max tags of ranges
 
@@ -74,7 +78,7 @@ ITEMS += [(R, 0, 0, r[3]) for v in CARDS.values() for r in v[3] if r[0] == R]  #
 HELP = {
     'CutProc': 'Cutting style. CutProc11: classic repeats with stutters. WarpCut: repeats that speed up or slow down. '
                'SQPusher: Squarepusher-style fills. Beat Accent, Motif + Variation and Call + Response split beats. '
-               'Euclid: evenly spread hits that restart the start of the bar. Freeze: repeats that fade out.',
+               'Euclid: evenly spread hits that restart the start of the bar. Freeze: repeats that fade out. Scatter: replays random parts of the bar.',
     'SubDiv': 'Number of subdivisions per bar - the rhythmic grid Livecut cuts to. Higher values slice the audio finer.',
     'Seed': 'Seed for the random generator. The same seed replays the same sequence of cutting decisions.',
     'Fade': 'Fade in/out applied to every cut, in milliseconds. Longer fades soften the clicks at cut boundaries.',
@@ -105,6 +109,8 @@ HELP = {
     'FreezeShorten': 'How much shorter each repeat is than the one before (0 = all equal, 100 = repeats shrink quickly into a roll).',
     'EuclidHits': 'Number of hits spread as evenly as possible over the steps of a bar (1-16). Each hit restarts the beginning of the bar.',
     'EuclidRotation': 'Shifts the Euclid pattern forward by this many steps (0-15).',
+    'ScatterSpread': 'How far back in the bar a slice may be taken from (0 = always the start of the bar, 100 = anywhere that is already recorded).',
+    'ScatterGrain': 'Slice length: 1 = one beat, 2 = half a beat, 3 = a quarter, 4 = an eighth of a beat. Never shorter than one SubDiv step.',
     'BeatAccentSyncopation': 'Chance that a weak beat (the 2nd and 4th of the bar) is cut in two halves.',
     'MotifLength': 'Length of the random split pattern, in beats (1-8). The pattern loops through the phrase.',
     'MotifVariationAmount': 'Chance that each beat of the pattern flips between split and whole when it is varied.',
@@ -180,6 +186,12 @@ ALGO = {
               'Shorten: how fast the repeats shrink; high values end in a roll.\n'
               'Pan / Pitch: glide from Min to Max over the repeats.',
 }
+ALGO['scatter'] = ('Scatter - re-play the bar out of order.\n'
+                   'The first slice of the bar is live input. Every following slice repeats a random part of what was '
+                   'already played in this bar, snapped to the SubDiv grid.\n'
+                   'Spread: how far back it may reach (0 = always the start of the bar).\n'
+                   'Grain: slice length, 1 beat down to 1/8 beat (never below one SubDiv step).\n'
+                   'Pan / Pitch: the live slice uses Min, the scattered slices use Max.')
 assert set(ALGO) == set(GROUPS), set(GROUPS) ^ set(ALGO)
 
 
@@ -193,7 +205,8 @@ LABEL = dict(font='label', font_color='ink', transparent='true', style_no_frame=
              text_inset='0, 0')
 CONTAINER = {'cutproc11': 'CutProc11Container', 'warpcut': 'WarpCutContainer', 'sqpusher': 'SqPusherContainer',
              'beataccent': 'BeatAccentContainer', 'motif': 'MotifVariationContainer',
-             'call': 'CallResponseContainer', 'euclid': 'EuclidContainer', 'freeze': 'FreezeContainer'}
+             'call': 'CallResponseContainer', 'euclid': 'EuclidContainer', 'freeze': 'FreezeContainer',
+             'scatter': 'ScatterContainer'}
 
 
 def attrs(**kw):
@@ -238,7 +251,7 @@ def card(key, indent):
     o += view('CView', 10, 13, 9, 9, i, custom_view_name='Dot_' + dot)
     o += view('CTextLabel', 24, 11, 130, 14, i, title=title, text_alignment='left', **dict(LABEL, font='head'))
     if algo:
-        idx = list(GROUPS).index(key)
+        idx = ORDER.index(key)
         o += view('CView', w - 30, 8, 20, 20, i, custom_view_name='AlgoInfo_' + key, tooltip=ALGO[key])
         o += view('CView', w - 88, 11, 54, 14, i, custom_view_name=f'ActiveBadge_{idx}')
     for n, r in enumerate(rows):

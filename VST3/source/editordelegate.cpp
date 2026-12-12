@@ -714,6 +714,11 @@ auto LivecutController::EditorDelegate::verifyView (CView* view, const UIAttribu
 			cutProcContainers[7] = view;
 			view->registerViewListener (this);
 		}
+		else if (*customViewName == "ScatterContainer")
+		{
+			cutProcContainers[8] = view;
+			view->registerViewListener (this);
+		}
 	}
 	return view;
 }

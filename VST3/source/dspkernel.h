@@ -80,6 +80,8 @@ struct Kernel : BBCutListener
 	void setFreezeHold (int32_t value) { bbcutter.SetFreezeHold (value); }
 	void setFreezeDecay (double value) { bbcutter.SetFreezeDecay (value); }
 	void setFreezeShorten (double value) { bbcutter.SetFreezeShorten (value); }
+	void setScatterSpread (double value) { bbcutter.SetScatterSpread (value); }
+	void setScatterGrain (int32_t value) { bbcutter.SetScatterGrain (value); }
 	void setReverse (double value) { bbcutter.SetReverseChance (value); }
 	void setMotifLength (int32_t value) { bbcutter.SetMotifLength (value); }
 	void setVariationAmount (double value) { bbcutter.SetVariationAmount (value); }
