@@ -415,9 +415,8 @@ auto LivecutController::EditorDelegate::createCustomView (UTF8StringPtr name,
 	}
 	if (name == std::string_view ("HelpButton"))
 		return new HelpButton (description->getBitmap ("help"), description->getFont ("head"), false);
-	if (std::string_view (name).substr (0, 9) == "AlgoInfo_") // bitmap "algo_<group>"
-		return new HelpButton (description->getBitmap ((std::string ("algo_") + (name + 9)).data ()),
-		                       description->getFont ("head"), true);
+	if (std::string_view (name).substr (0, 9) == "AlgoInfo_") // round "i": only its tooltip, no popup
+		return new HelpButton (nullptr, description->getFont ("head"), true);
 	if (name == std::string_view ("Switch"))
 	{
 		auto sw = new SwitchView (description->getFont ("label"));

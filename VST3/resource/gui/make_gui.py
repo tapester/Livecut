@@ -115,6 +115,63 @@ HELP = {
 assert {i[3] for i in ITEMS} <= set(HELP), {i[3] for i in ITEMS} - set(HELP)
 
 
+# hover text of the round "i" next to each algorithm heading: what it does and what its controls mean
+ALGO = {
+    'cutproc11': 'CutProc11 - classic BBCut jungle cutter.\n'
+                 'Each phrase is built from blocks. A block repeats one slice of the loop a few times, and towards the '
+                 'end of a phrase it can break into a fast stutter roll.\n'
+                 'MinRep / MaxRep: fewest / most repeats per block (0-4).\n'
+                 'Stutter: chance of a stutter near the end of a phrase.\n'
+                 'Area: how much of the phrase end is open to stutters.',
+    'warpcut': 'WarpCut - repeats that change speed.\n'
+               'Every repeat is shorter than the one before (accelerating stutter) or longer (slowing roll), '
+               'following a geometric curve.\n'
+               'Straight: chance a block plays without warping.\n'
+               'Regular: chance of evenly spaced repeats.\n'
+               'Ritard: chance the warp slows down instead of speeding up.\n'
+               'Speed: warp factor, lower = stronger speed-up or slow-down.',
+    'sqpusher': 'SQPusher - Squarepusher-style breakbeat cutting.\n'
+                'Cuts land on irregular quaver positions, are sometimes doubled into semiquavers, and the last bar of a '
+                'phrase can turn into a dense fill that alternates between slices.\n'
+                'Activity: how often fills and doubled cuts are chosen.\n'
+                'FillDuty (global) gates the fill cuts. Pan and Pitch ranges apply per cut.',
+    'euclid': 'Euclid - hits spread evenly over the bar.\n'
+              'Hits are placed as evenly as possible on the SubDiv steps of a bar (5 on 16 steps, 3 on 8 ...). '
+              'Each hit restarts the beginning of the bar; the first cut is the live input.\n'
+              'Hits: number of hits (1-16).\n'
+              'Rotate: shifts the pattern forward by 0-15 steps.\n'
+              'Pan / Pitch: first cut uses Min, the restarts use Max.',
+    'beataccent': 'Beat Accent - splits beats and shapes their loudness.\n'
+                  'The loop keeps its order. Strong beats (1 and 3) and weak beats (2 and 4) may be cut in two halves.\n'
+                  'Accent: chance a strong beat is split.\n'
+                  'Syncope: chance a weak beat is split.\n'
+                  'Depth: how much quieter weak beats and second halves are than strong beats (0 to -18 dB).\n'
+                  'Pan / Pitch: strong beats use Min, weak beats and second halves use Max.',
+    'motif': 'Motif + Variation - a rhythm that develops.\n'
+             'A random pattern of split and whole beats (the motif) repeats, then gets varied. '
+             'The pattern keeps running across phrases.\n'
+             'Length: motif length in beats (1-8).\n'
+             'Repeats: how often it plays unchanged before a variation (1-8).\n'
+             'Variation: chance each beat flips between split and whole.\n'
+             'Pan / Pitch: changed beats and second halves use Max.',
+    'call': 'Call + Response - a dialogue between two patterns.\n'
+            'A call pattern alternates with a response that differs from it in some beats. '
+            'It keeps alternating across phrases.\n'
+            'Length: pattern length in beats (1-8).\n'
+            'Every: bars before it switches between call and response (1-8).\n'
+            'Change: chance a response beat differs from the call.\n'
+            'Pan / Pitch: call uses Min, response uses Max.',
+    'freeze': 'Freeze - hold a slice and let it fade.\n'
+              'The first slice of a block is caught and repeated until the block is full, each repeat quieter and '
+              'optionally shorter.\n'
+              'Hold: block length in beats (1-4).\n'
+              'Decay: loudness lost per repeat, up to -12 dB.\n'
+              'Shorten: how fast the repeats shrink; high values end in a roll.\n'
+              'Pan / Pitch: glide from Min to Max over the repeats.',
+}
+assert set(ALGO) == set(GROUPS), set(GROUPS) ^ set(ALGO)
+
+
 COLORS = {'ink': '#111111', 'white': '#ffffff', 'cream': '#fbdca4', 'orange': '#f29a12', 'amber': '#ffc04a',
           'track': '#dddddd', 'edge': '#777777', 'grey': '#999999'}
 TEXT = dict(font='value', font_color='ink', transparent='true', style_no_frame='true', style_no_draw='true',
@@ -173,7 +230,7 @@ def write_uidesc():
     used = {i[3] for i in ITEMS} | {'CutProc'}
     o = ['<?xml version="1.0" encoding="UTF-8"?>\n<vstgui-ui-description version="1">\n'
          '\t<bitmaps>\n\t\t<bitmap name="help" path="livecut_help.png"/>\n'
-         + ''.join(f'\t\t<bitmap name="algo_{g}" path="algo_{g}.png"/>\n' for g in GROUPS if os.path.exists(os.path.join(RES, f'algo_{g}.png'))) + '\t</bitmaps>\n\t<fonts>\n'
+         + '\t</bitmaps>\n\t<fonts>\n'
          '\t\t<font name="value" font-name="Exo 2" size="11"/>\n'
          '\t\t<font name="label" font-name="Exo 2" size="10"/>\n'
          '\t\t<font name="head" font-name="Exo 2" size="11" bold="true"/>\n\t</fonts>\n\t<colors>\n']
@@ -191,9 +248,7 @@ def write_uidesc():
             'beataccent': 'BeatAccentContainer', 'motif': 'MotifVariationContainer',
             'call': 'CallResponseContainer', 'euclid': 'EuclidContainer', 'freeze': 'FreezeContainer'}[g], transparent='true').replace('/>', '>'))
         o.append(heads(g, x, y, 3) + controls(g, x, y, 3))
-        if os.path.exists(os.path.join(RES, f'algo_{g}.png')):
-            o.append(view('CView', w - 24, 2, 20, 20, 3, custom_view_name='AlgoInfo_' + g,
-                          tooltip='Click to see how this algorithm cuts the loop'))
+        o.append(view('CView', w - 24, 2, 20, 20, 3, custom_view_name='AlgoInfo_' + g, tooltip=ALGO[g]))
         o.append('\t\t</view>\n')
     o.append(view('CView', W - 80, H - 30, 44, 20, 2, custom_view_name='HelpButton', tooltip='Show the algorithm overview'))
     o.append(view('CTextLabel', W - 30, H - 30, 20, 20, 2, title='\u2026', text_alignment='center',
