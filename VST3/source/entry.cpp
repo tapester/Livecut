@@ -2,6 +2,7 @@
  This file is part of Livecut
  Copyright 2004 by Remy Muller.
  VST3 SDK Adaption by Arne Scheffler
+ Updated and maintained by Tapester
  
  Livecut can be redistributed and/or modified under the terms of the
  GNU General Public License, as published by the Free Software Foundation;
@@ -35,8 +36,8 @@ using namespace Livecut;
 //  VST Plug-in Entry
 //------------------------------------------------------------------------
 
-BEGIN_FACTORY_DEF ("", 
-			       "", 
+BEGIN_FACTORY_DEF ("Tapester", 
+			       "https://github.com/tapester/Livecut", 
 			       "mailto:", 2)
 
 	//---First Plug-in included in this factory-------
