@@ -16,6 +16,8 @@
 using namespace Steinberg;
 using namespace Livecut;
 
+void* moduleHandle = nullptr; // normally defined by the SDK's macmain.cpp in the plug-in target
+
 #define CHECK(c, msg) if (!(c)) { std::printf ("%s\n", msg); return 1; }
 
 int main ()
@@ -94,6 +96,47 @@ int main ()
 		ctrl->setParamNormalized (paramID (ParameterID::MinAmp), 0.8);
 		CHECK (ctrl->getParamNormalized (paramID (ParameterID::MaxAmp)) == 0.8,
 		       "Amp pair not kept ordered");
+
+		// the controller's custom conversions: crusher freq follows the sample rate
+		// (updated by the ProcessSetup message), unit parameters print their unit
+		{
+			auto textOf = [] (Parameter* param, double norm) {
+				Vst::String128 text {};
+				param->toString (norm, text);
+				std::string out;
+				for (auto c : text)
+				{
+					if (c == 0)
+						break;
+					out += c < 128 ? static_cast<char> (c) : '?';
+				}
+				return out;
+			};
+			auto* freq = static_cast<Parameter*> (
+			    ctrl->getParameterObject (paramID (ParameterID::CrusherMinFreq)));
+			CHECK (freq != nullptr && std::fabs (freq->toPlain (0.5) - 22270.5) < 0.01,
+			       "crusher freq plain conversion wrong at 44.1k");
+			CHECK (std::fabs (freq->toNormalized (22270.5) - 0.5) < 0.001,
+			       "crusher freq normalized conversion wrong at 44.1k");
+
+			Vst::HostMessage msg;
+			msg.setMessageID ("ProcessSetup");
+			msg.getAttributes ()->setFloat ("SampleRate", 48000.);
+			CHECK (ctrl->notify (&msg) == kResultTrue, "sample-rate notify rejected");
+			CHECK (std::fabs (freq->toPlain (0.5) - 24240.) < 0.01,
+			       "crusher freq did not follow the new sample rate");
+			CHECK (textOf (freq, 0.5) == "24240Hz", "crusher freq text wrong");
+
+			auto* fade = static_cast<Parameter*> (ctrl->getParameterObject (paramID (ParameterID::Fade)));
+			CHECK (fade != nullptr && textOf (fade, 0.5) == "50ms", "fade unit text wrong");
+			auto* minPhrase = static_cast<Parameter*> (
+			    ctrl->getParameterObject (paramID (ParameterID::MinPhrase)));
+			CHECK (minPhrase != nullptr && textOf (minPhrase, 0.375) == "4 bar",
+			        "phrase unit text wrong");
+
+			// fires the editor delegate's CutProc listener (views are null here)
+			ctrl->setParamNormalized (paramID (ParameterID::CutProc), 0.5);
+		}
 
 		// zoom from the project state: sane values round-trip, insane ones are ignored
 		{
@@ -259,6 +302,82 @@ int main ()
 		inactive.outputs = &outBus;
 		CHECK (proc->process (inactive) == kResultOk, "inactive bus failed");
 		CHECK (left[0] == 0.f, "inactive bus touched the output");
+	}
+
+	// a state loaded with setState reaches the kernel on the next process() call:
+	// Bypass is observable, because bypass copies the input verbatim and the
+	// fresh kernel would output silence instead
+	{
+		auto proc = owned (new LivecutProcessor);
+		Vst::ProcessSetup setup {};
+		setup.sampleRate = 44100;
+		setup.maxSamplesPerBlock = 512;
+		setup.symbolicSampleSize = Vst::kSample32;
+		proc->setupProcessing (setup);
+
+		auto source = owned (new LivecutProcessor);
+		MemoryStream saved;
+		source->getState (&saved);
+		const double bypass = 1.;
+		std::memcpy (saved.getData () + 8 + paramID (ParameterID::Bypass) * sizeof (double), &bypass,
+		             sizeof bypass);
+		saved.seek (0, IBStream::kIBSeekSet, nullptr);
+		CHECK (proc->setState (&saved) == kResultOk, "setState failed");
+
+		float in[512], left[512] = {}, right[512] = {};
+		for (int i = 0; i < 512; ++i)
+			in[i] = i * 0.001f;
+		float* inChannels[] = {in, in};
+		float* outChannels[] = {left, right};
+		Vst::AudioBusBuffers inBus {}, outBus {};
+		inBus.numChannels = outBus.numChannels = 2;
+		inBus.channelBuffers32 = inChannels;
+		outBus.channelBuffers32 = outChannels;
+		Vst::ProcessData data;
+		data.numSamples = 512;
+		data.numInputs = data.numOutputs = 1;
+		data.inputs = &inBus;
+		data.outputs = &outBus;
+		CHECK (proc->process (data) == kResultOk, "process after setState failed");
+		CHECK (std::equal (in, in + 512, left) && std::equal (in, in + 512, right),
+		       "state bypass never reached the kernel");
+	}
+
+	// bypass driven by automation: input copied verbatim, input silence flags propagated
+	{
+		auto proc = owned (new LivecutProcessor);
+		Vst::ProcessSetup setup {};
+		setup.sampleRate = 44100;
+		setup.maxSamplesPerBlock = 512;
+		setup.symbolicSampleSize = Vst::kSample32;
+		proc->setupProcessing (setup);
+
+		Vst::ParameterChanges changes;
+		int32 index;
+		changes.addParameterData (paramID (ParameterID::Bypass), index)->addPoint (0, 1., index);
+		Vst::ProcessData queueData;
+		queueData.inputParameterChanges = &changes;
+		proc->process (queueData);
+
+		float in[512], left[512] = {}, right[512] = {};
+		for (int i = 0; i < 512; ++i)
+			in[i] = i * 0.001f - 0.25f;
+		float* inChannels[] = {in, in};
+		float* outChannels[] = {left, right};
+		Vst::AudioBusBuffers inBus {}, outBus {};
+		inBus.numChannels = outBus.numChannels = 2;
+		inBus.channelBuffers32 = inChannels;
+		outBus.channelBuffers32 = outChannels;
+		outBus.silenceFlags = 0x3; // dirty: bypass must overwrite with the input flags (0)
+		Vst::ProcessData data;
+		data.numSamples = 512;
+		data.numInputs = data.numOutputs = 1;
+		data.inputs = &inBus;
+		data.outputs = &outBus;
+		CHECK (proc->process (data) == kResultOk, "bypass process failed");
+		CHECK (std::equal (in, in + 512, left) && std::equal (in, in + 512, right),
+		       "bypass did not copy the input");
+		CHECK (outBus.silenceFlags == 0, "bypass did not propagate the input silence flags");
 	}
 
 	// silenceFlags: set for a silent block, and cleared again for a loud one

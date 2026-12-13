@@ -608,6 +608,7 @@ auto LivecutController::EditorDelegate::createCustomView (UTF8StringPtr name,
 	{
 		lastRange = new RangeSlider (description->getFont ("label"), parameters);
 		lastRange->setListener (editor);
+		lastRange->registerViewListener (this); // so viewWillDelete nulls the cached pointer
 		return lastRange;
 	}
 	if (name == std::string_view ("RangeHi") && lastRange) // always created right after its RangeLo
@@ -615,6 +616,7 @@ auto LivecutController::EditorDelegate::createCustomView (UTF8StringPtr name,
 		auto hi = new RangeMax ();
 		hi->owner = lastRange;
 		hi->setListener (editor);
+		hi->registerViewListener (this);
 		lastRange->max = hi;
 		return hi;
 	}
@@ -632,6 +634,7 @@ auto LivecutController::EditorDelegate::createCustomView (UTF8StringPtr name,
 		if (index < 0 || static_cast<size_t> (index) >= badges.size ())
 			return nullptr;
 		auto badge = new ActiveBadge (description->getFont ("label"));
+		badge->registerViewListener (this); // so viewWillDelete nulls the cached pointer
 		badges[index] = badge;
 		return badge;
 	}
@@ -708,8 +711,14 @@ void LivecutController::EditorDelegate::viewWillDelete (CView* view)
 	auto it3 = std::find (badges.begin (), badges.end (), view);
 	if (it3 != badges.end ())
 		*it3 = nullptr;
+	if (lastRange && view == lastRange->max)
+		lastRange->max = nullptr;
 	if (view == lastRange)
+	{
+		if (lastRange->max)
+			lastRange->max->owner = nullptr;
 		lastRange = nullptr;
+	}
 }
 
 #endif

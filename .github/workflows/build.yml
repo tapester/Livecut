@@ -1,0 +1,62 @@
+name: build
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: macos-arm64
+            os: macos-latest
+            workdir: VST3
+            configure: cmake --preset macos-arm64
+            build: cmake --build --preset macos-arm64-release --parallel
+          # windows-x64 preset pins "Visual Studio 18 2026"; runners ship VS 2022, so configure without it
+          - target: windows-x64
+            os: windows-latest
+            workdir: .
+            configure: cmake -S VST3 -B build/windows-x64 -DSMTG_CREATE_PLUGIN_LINK=OFF
+            build: cmake --build build/windows-x64 --config Release --parallel
+          - target: linux-x64
+            os: ubuntu-latest
+            workdir: .
+            configure: cmake -S VST3 -B build/linux-x64 -G Ninja -DCMAKE_BUILD_TYPE=Release -DSMTG_CREATE_PLUGIN_LINK=OFF
+            build: cmake --build build/linux-x64 --parallel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install VSTGUI dependencies (Linux)
+        if: matrix.target == 'linux-x64'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build pkg-config libwayland-dev wayland-protocols libx11-dev libfreetype6-dev libxcb1-dev libxcb-util-dev libxcb-cursor-dev libxcb-keysyms1-dev libxcb-xkb-dev libxkbcommon-dev libxkbcommon-x11-dev libglib2.0-dev libcairo2-dev libpango1.0-dev libfontconfig1-dev
+      - name: Configure (downloads the pinned VST3 SDK)
+        working-directory: ${{ matrix.workdir }}
+        run: ${{ matrix.configure }}
+      - name: Build
+        working-directory: ${{ matrix.workdir }}
+        run: ${{ matrix.build }}
+      - name: Test
+        run: ctest --test-dir build/${{ matrix.target }} -C Release --output-on-failure
+      - name: Pluginval (strictness 10, macOS only)
+        if: matrix.target == 'macos-arm64'
+        run: |
+          curl -sL https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_macOS.zip -o pluginval.zip
+          unzip -q pluginval.zip
+          pluginval.app/Contents/MacOS/pluginval --validate build/macos-arm64/VST3/Release/Livecut.vst3 --strictness-level 10 --random-seed 1 --output-dir pluginval-out
+      - name: Upload Livecut.vst3
+        uses: actions/upload-artifact@v4
+        with:
+          name: Livecut-${{ matrix.target }}
+          path: build/${{ matrix.target }}/VST3/Release/Livecut.vst3
+          if-no-files-found: error

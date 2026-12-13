@@ -171,6 +171,11 @@ add_executable(plugin_test ../tests/plugin_test.cpp source/processor.cpp source/
     ${vst3sdk_SOURCE_DIR}/public.sdk/source/vst/hosting/pluginterfacesupport.cpp)
 target_include_directories(plugin_test PRIVATE source)
 target_link_libraries(plugin_test PRIVATE lcdsp sdk)
+if(SMTG_ADD_VSTGUI)
+    # compile the real editor delegate (not the stub) so GUI code is at least build-checked
+    target_compile_definitions(plugin_test PRIVATE LIVECUT_VSTGUI_SUPPORT)
+    target_link_libraries(plugin_test PRIVATE vstgui_support)
+endif()
 if(APPLE)
     target_link_libraries(plugin_test PRIVATE "-framework CoreFoundation")
 endif()
