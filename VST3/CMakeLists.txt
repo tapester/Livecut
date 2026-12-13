@@ -179,7 +179,9 @@ target_link_libraries(plugin_test PRIVATE lcdsp sdk)
 if(SMTG_ADD_VSTGUI)
     # compile the real editor delegate (not the stub) so GUI code is at least build-checked
     target_compile_definitions(plugin_test PRIVATE LIVECUT_VSTGUI_SUPPORT)
-    target_link_libraries(plugin_test PRIVATE vstgui_support)
+    # sdk again after vstgui_support: single-pass linkers need a rescan for the
+    # moduleinit/pluginfactory symbols that vstguieditor.o references
+    target_link_libraries(plugin_test PRIVATE vstgui_support sdk)
 endif()
 if(APPLE)
     target_link_libraries(plugin_test PRIVATE "-framework CoreFoundation")
