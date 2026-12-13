@@ -48,10 +48,8 @@ public:
 
 	//--- listener
 	using ValueChangedFunc = std::function<void (Parameter&,ParamValue)>;
-	using Token = uint64_t;
-	static constexpr const Token InvalidToken = 0u;
 
-	Token addListener (const ValueChangedFunc& func);
+	void addListener (const ValueChangedFunc& func);
 
 	//-- custom conversion
 	using ToPlainFunc = std::function<ParamValue (const Parameter& param, ParamValue norm)>;
@@ -62,11 +60,9 @@ public:
 	void setCustomToNormalizedFunc (const ToNormalizedFunc& func);
 	void setCustomToStringFunc (const ToStringFunc& func);
 
-	const ParamDesc& description () const { return desc; }
 private:
 	const ParamDesc& desc;
-	std::vector<std::pair<ValueChangedFunc, Token>> listeners;
-	Token tokenCounter {0};
+	std::vector<ValueChangedFunc> listeners;
 
 	ToPlainFunc toPlainFunc {};
 	ToNormalizedFunc toNormalizedFunc {};

@@ -61,11 +61,9 @@ void Parameter::setCustomToStringFunc (const ToStringFunc& func)
 }
 
 //------------------------------------------------------------------------
-auto Parameter::addListener (const ValueChangedFunc& func) -> Token
+void Parameter::addListener (const ValueChangedFunc& func)
 {
-	auto token = ++tokenCounter;
-	listeners.emplace_back (func, token);
-	return token;
+	listeners.push_back (func);
 }
 
 //------------------------------------------------------------------------
@@ -74,7 +72,7 @@ bool Parameter::setNormalized (ParamValue v)
 	auto res = Steinberg::Vst::Parameter::setNormalized (v);
 	if (res)
 		std::for_each (listeners.begin (), listeners.end (),
-		               [this] (const auto& p) { p.first (*this, getNormalized ()); });
+		               [this] (const auto& p) { p (*this, getNormalized ()); });
 	return res;
 }
 

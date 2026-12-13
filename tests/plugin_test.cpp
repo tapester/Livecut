@@ -306,5 +306,78 @@ int main ()
 			sawLoud = runBlock (0.5f, b * 512 / 44100. * 2) == 0;
 		CHECK (sawLoud, "loud block did not clear silenceFlags");
 	}
+
+	// cut/block meters: with no output queue the counts keep accumulating
+	// instead of being reset unsent; once a queue exists they send and reset
+	{
+		auto proc = owned (new LivecutProcessor);
+		Vst::ProcessSetup setup {};
+		setup.sampleRate = 44100;
+		setup.maxSamplesPerBlock = 512;
+		setup.symbolicSampleSize = Vst::kSample32;
+		proc->setupProcessing (setup);
+
+		auto feed = [&] (Vst::ParamID pid, double value) {
+			Vst::ParameterChanges changes;
+			int32 index;
+			changes.addParameterData (pid, index)->addPoint (0, value, index);
+			Vst::ProcessData data;
+			data.inputParameterChanges = &changes;
+			proc->process (data);
+		};
+		feed (paramID (ParameterID::SubDiv), 1.); // 64 steps/bar: many, short cuts
+		feed (paramID (ParameterID::CutProc11Stutter), 1.);
+		feed (paramID (ParameterID::CutProc11Area), 1.);
+
+		float in[512], left[512], right[512];
+		std::fill_n (in, 512, 0.5f);
+		float* inChannels[] = {in, in};
+		float* outChannels[] = {left, right};
+		Vst::AudioBusBuffers inBus {}, outBus {};
+		inBus.numChannels = outBus.numChannels = 2;
+		inBus.channelBuffers32 = inChannels;
+		outBus.channelBuffers32 = outChannels;
+		Vst::ProcessContext ctx {};
+		ctx.state = Vst::ProcessContext::kTempoValid | Vst::ProcessContext::kTimeSigValid |
+		            Vst::ProcessContext::kProjectTimeMusicValid | Vst::ProcessContext::kPlaying;
+		ctx.tempo = 120;
+		ctx.timeSigNumerator = 4;
+		ctx.timeSigDenominator = 4;
+
+		Vst::ParameterChanges output;
+		auto runBlocks = [&] (int from, int count, bool withOutput) {
+			for (int b = from; b < from + count; ++b)
+			{
+				ctx.projectTimeMusic = b * 512 / 44100. * 2;
+				Vst::ProcessData data;
+				data.numSamples = 512;
+				data.numInputs = data.numOutputs = 1;
+				data.inputs = &inBus;
+				data.outputs = &outBus;
+				data.processContext = &ctx;
+				if (withOutput)
+					data.outputParameterChanges = &output;
+				proc->process (data);
+				if (withOutput && output.getParameterCount () > 0)
+					break;
+			}
+		};
+		auto cutCount = [&] {
+			MemoryStream state;
+			proc->getState (&state);
+			double value;
+			std::memcpy (&value,
+			             state.getData () + 8 + paramID (ParameterID::CutCount) * sizeof (double),
+			             sizeof value);
+			return value;
+		};
+
+		runBlocks (0, 3000, false);
+		CHECK (cutCount () > 0.05, "cut counter was reset without being sent");
+
+		runBlocks (3000, 100, true);
+		CHECK (output.getParameterCount () > 0, "cut counter never sent to the host");
+		CHECK (cutCount () < 0.05, "cut counter not reset after sending");
+	}
 	return 0;
 }

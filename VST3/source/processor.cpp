@@ -34,10 +34,7 @@ namespace Livecut {
 //------------------------------------------------------------------------
 struct LivecutProcessor::ParameterUpdater
 {
-	ParameterUpdater () noexcept = default;
 	ParameterUpdater (ParamID parameterID) : parameterID (parameterID) {}
-
-	void setParameterID (ParamID pID) noexcept { parameterID = pID; }
 
 	void init (Vst::SampleRate sampleRate, double hertz = 60.) noexcept
 	{
@@ -45,23 +42,14 @@ struct LivecutProcessor::ParameterUpdater
 		updateCountdown = 0;
 	}
 
-	inline void process (Vst::ParamValue currentValue, Vst::ProcessData& data) noexcept
-	{
-		assert (updateInterval > 0 && "update interval not set");
-		if (reached (data.numSamples))
-		{
-			checkAndSendParameterUpdate (currentValue, data);
-		}
-	}
-
+	// returns true when the value reached the host (or was already sent): only then may the caller reset its accumulator
 	template <typename Proc>
-	inline void process (Vst::ParamValue currentValue, Vst::ProcessData& data, Proc func) noexcept
+	inline bool process (Vst::ParamValue currentValue, Vst::ProcessData& data, Proc func) noexcept
 	{
 		assert (updateInterval > 0 && "update interval not set");
 		if (reached (data.numSamples))
-		{
-			checkAndSendParameterUpdate (func (lastValue, currentValue, updateInterval), data);
-		}
+			return checkAndSendParameterUpdate (func (lastValue, currentValue, updateInterval), data);
+		return false;
 	}
 
 private:
@@ -79,15 +67,21 @@ private:
 		return false;
 	}
 
-	inline void checkAndSendParameterUpdate (Vst::ParamValue newValue,
+	inline bool checkAndSendParameterUpdate (Vst::ParamValue newValue,
 	                                         Vst::ProcessData& data) noexcept
 	{
-		if (lastValue == newValue || data.outputParameterChanges == nullptr)
-			return;
+		if (lastValue == newValue)
+			return true; // already sent earlier: the caller may reset its accumulator
+		if (data.outputParameterChanges == nullptr)
+			return false;
 		int32 index;
 		if (auto queue = data.outputParameterChanges->addParameterData (parameterID, index))
+		{
 			queue->addPoint (0, newValue, index);
-		lastValue = newValue;
+			lastValue = newValue;
+			return true;
+		}
+		return false;
 	}
 
 	Vst::ParamID parameterID {0};
@@ -239,16 +233,12 @@ tresult PLUGIN_API LivecutProcessor::process (Vst::ProcessData& data)
 
 	parameters[paramID(ParameterID::CutCount)] += kernel.getCutCount () / 1000.;
 	parameters[paramID(ParameterID::BlockCount)] += kernel.getBlockCount () / 1000.;
-	cutCountUpdater->process (parameters[paramID (ParameterID::CutCount)], data,
-	                          [this] (auto, auto v, auto) {
-		                          parameters[paramID (ParameterID::CutCount)] = 0.;
-		                          return v;
-	                          });
-	blockCountUpdater->process (parameters[paramID (ParameterID::BlockCount)], data,
-	                            [this] (auto, auto v, auto) {
-		                            parameters[paramID (ParameterID::BlockCount)] = 0.;
-		                            return v;
-	                            });
+	if (cutCountUpdater->process (parameters[paramID (ParameterID::CutCount)], data,
+	                              [] (auto, auto v, auto) { return v; }))
+		parameters[paramID (ParameterID::CutCount)] = 0.;
+	if (blockCountUpdater->process (parameters[paramID (ParameterID::BlockCount)], data,
+	                                [] (auto, auto v, auto) { return v; }))
+		parameters[paramID (ParameterID::BlockCount)] = 0.;
 	return kResultOk;
 }
 

@@ -618,14 +618,21 @@ auto LivecutController::EditorDelegate::createCustomView (UTF8StringPtr name,
 		lastRange->max = hi;
 		return hi;
 	}
-	if (std::string_view (name).substr (0, 4) == "Dot_")
+	// Dot_rrggbb and ActiveBadge_n come from editor.uidesc: never trust their shape blindly
+	const std::string_view viewName (name);
+	if (viewName.substr (0, 4) == "Dot_" && viewName.size () >= 10 &&
+	    std::all_of (viewName.begin () + 4, viewName.begin () + 10,
+	                 [] (char c) { return std::isxdigit (static_cast<unsigned char> (c)) != 0; }))
 		return new DotView (CColor (static_cast<uint8_t> (std::stoi (std::string (name + 4, 2), nullptr, 16)),
 		                            static_cast<uint8_t> (std::stoi (std::string (name + 6, 2), nullptr, 16)),
 		                            static_cast<uint8_t> (std::stoi (std::string (name + 8, 2), nullptr, 16))));
-	if (std::string_view (name).substr (0, 12) == "ActiveBadge_")
+	if (viewName.substr (0, 12) == "ActiveBadge_" && viewName.size () > 12)
 	{
+		const auto index = name[12] - '0';
+		if (index < 0 || static_cast<size_t> (index) >= badges.size ())
+			return nullptr;
 		auto badge = new ActiveBadge (description->getFont ("label"));
-		badges[name[12] - '0'] = badge;
+		badges[index] = badge;
 		return badge;
 	}
 	if (name == std::string_view ("Switch"))
