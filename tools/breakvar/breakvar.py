@@ -51,6 +51,61 @@ def make_piece(audio, a, b, xf, code):
     return audio[a:min(b + xf, len(audio))].copy()
 
 
+def find_onsets(audio, sr):
+    """Sample positions where the loudness jumps up: the start of the 2 ms frame with at least a doubling.
+
+    shortcut: a loudness-jump detector, good for drums; a hit hidden under a louder sound is missed,
+    use a spectral-flux detector (librosa) if full mixes come up."""
+    hop = max(1, round(0.002 * sr))
+    mono = audio.mean(axis=1)
+    frames = len(mono) // hop
+    env = np.sqrt((mono[:frames * hop].reshape(frames, hop) ** 2).mean(axis=1))
+    rise = (env[1:] >= 2.0 * env[:-1] + 1e-9) & (env[1:] >= 0.05 * env.max())
+    first = rise & ~np.concatenate([[False], rise[:-1]])  # the first frame of a rising run
+    return [int(k + 1) * hop for k in np.flatnonzero(first)]
+
+
+def snap_starts(bounds, onsets, tol):
+    """Slice starts: each grid line moves to the nearest onset within tol samples, else it stays.
+
+    Returns count+1 positions; the last one is the end of the audio. Starts that would not stay in order
+    keep their grid position."""
+    starts = list(bounds)
+    onsets = np.array(onsets)
+    for i in range(len(bounds) - 1):
+        if len(onsets):
+            o = int(onsets[np.argmin(np.abs(onsets - bounds[i]))])
+            if abs(o - bounds[i]) <= tol:
+                starts[i] = o
+    for i in range(1, len(starts) - 1):
+        if starts[i] <= starts[i - 1]:
+            starts[i] = bounds[i]
+    return starts
+
+
+def render_snapped(audio, bounds, starts, order, xf, pre, flags=None):
+    """Every slot plays a slice from `pre` samples before its onset to the next onset (at most one slot long).
+
+    The hit lands `pre` samples after the grid line. Gaps stay silent; there are no tails, the end of a
+    slice fades out over xf samples and its start fades in over `pre` samples."""
+    flags = flags or {}
+    out = np.zeros_like(audio)
+    for slot, src in enumerate(order):
+        slot_len = bounds[slot + 1] - bounds[slot]
+        a = max(0, starts[src] - pre)
+        b = min(a + slot_len, max(a + 1, starts[src + 1] - pre))
+        piece = make_piece(audio, a, b, xf, flags.get(slot, 0))[:b - a].copy()
+        if slot > 0 and pre:
+            piece[:pre] *= np.linspace(0.0, 1.0, min(pre, len(piece)), endpoint=False)[:, None]
+        k = min(xf, len(piece))
+        if k:
+            piece[len(piece) - k:] *= np.linspace(1.0, 0.0, k)[:, None]
+        dst = bounds[slot]
+        end = min(dst + len(piece), len(out))
+        out[dst:end] += piece[:end - dst]
+    return out
+
+
 def render(audio, bounds, order, xf, flags=None):
     """Slices in the given order at the original grid positions, cross-faded over xf samples.
 
@@ -201,6 +256,8 @@ def main():
     p.add_argument('--keep', default='0', help='slice positions per bar that never move, e.g. 0,8')
     p.add_argument('--anchors', default='', help='sounds that never move: kick, snare, hat (comma separated)')
     p.add_argument('--xfade-ms', type=float, default=3.0)
+    p.add_argument('--snap-ms', type=float, default=0.0,
+                   help='move each slice start to a hit within this many ms (0 = fixed grid); 10-15 suits swung breaks')
     p.add_argument('--seed', type=int, default=1)
     p.add_argument('--out', default='variations')
     a = p.parse_args()
@@ -213,6 +270,8 @@ def main():
         p.error('--grid must be at least 1')
     if not (0 <= a.reverse <= 1 and 0 <= a.ratchet <= 1):
         p.error('--reverse and --ratchet are chances between 0 and 1')
+    if not a.snap_ms >= 0:
+        p.error('--snap-ms must not be negative')
     if not a.xfade_ms >= 0:
         p.error('--xfade-ms must not be negative')
     keep = set()
@@ -238,7 +297,11 @@ def main():
     audio = np.pad(audio, ((0, n - len(audio)), (0, 0)))  # a hair short: silence at the end
     count = a.bars * a.grid
     bounds = slice_bounds(n, count)
-    labels = classify(audio, bounds, sr)
+    starts = None
+    if a.snap_ms > 0:  # slice starts on the hits; never more than half a slice away from the grid
+        tol = min(round(a.snap_ms / 1000.0 * sr), min(y - x for x, y in zip(bounds, bounds[1:])) // 2 - 1)
+        starts = snap_starts(bounds, find_onsets(audio, sr), tol)
+    labels = classify(audio, starts or bounds, sr)
     anchors = {x for x in a.anchors.split(',') if x}
     if not anchors <= {'kick', 'snare', 'hat'}:
         p.error('--anchors takes kick, snare, hat')
@@ -270,13 +333,16 @@ def main():
             p.error('could not find more distinct variations; raise --swaps, --reverse, --ratchet or lower --keep')
         seen.add((order, tuple(sorted(flags.items()))))
         name = f'var_{v:02d}.wav'
-        sf.write(os.path.join(a.out, name), render(audio, bounds, order, xf, flags), sr, subtype='PCM_24')
+        sf.write(os.path.join(a.out, name), (render_snapped(audio, bounds, starts, order, xf, round(0.001 * sr), flags) if starts
+                                        else render(audio, bounds, order, xf, flags)), sr, subtype='PCM_24')
         if a.midi:
             write_midi(os.path.join(a.out, f'var_{v:02d}.mid'), order, flags, count, a.bars, a.bpm, a.midi_base)
         lines.append(f'{name}: {describe(order, flags)}')
     # what the classifier heard, so the anchors can be checked by ear
     open(os.path.join(a.out, 'slices.txt'), 'w').write(
-        '\n'.join(f'{i}: {l or "-"}{" (fixed)" if i in fixed else ""}' for i, l in enumerate(labels)) + '\n')
+        '\n'.join(f'{i}: {l or "-"}{" (fixed)" if i in fixed else ""}'
+                  + (f' {1000.0 * (starts[i] - bounds[i]) / sr:+.1f} ms' if starts and starts[i] != bounds[i] else '')
+                  for i, l in enumerate(labels)) + '\n')
     open(os.path.join(a.out, 'variations.txt'), 'w').write('\n'.join(lines) + '\n')
     print(f'{a.variations} variations in {a.out}/ ({len(fixed)} of {count} slices fixed, see slices.txt)')
 

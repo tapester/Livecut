@@ -8,7 +8,7 @@ import tempfile
 import numpy as np
 import soundfile as sf
 
-from breakvar import classify, make_flags, make_order, markov_order, render, slice_bounds, write_midi
+from breakvar import classify, find_onsets, make_flags, make_order, markov_order, render, render_snapped, slice_bounds, snap_starts, write_midi
 
 rng = np.random.default_rng(0)
 audio = rng.standard_normal((48000, 2)) * 0.3
@@ -130,3 +130,25 @@ with tempfile.TemporaryDirectory() as d:
     assert ev == [(0, 36, True), (480, 37, True), (960, 42, True), (1440, 39, True), (1680, 39, True)], ev
     assert len([e for e in note_events(path) if not e[2]]) == len(ev)
 print('ok midi/markov/reverse/ratchet')
+
+# onset snapping: a hit 6 ms late must land on the grid line wherever its slice is placed
+sr = 44100
+n4 = 4 * 4410  # four slots of 100 ms
+sn = np.zeros((n4, 1))
+late = round(0.006 * sr)
+for k in range(4):  # a decaying burst, a little later than every grid line, louder in later slots
+    burst = rng.standard_normal(1500) * np.exp(-np.arange(1500) / 300) * (0.5 + 0.1 * k)
+    sn[k * 4410 + late:k * 4410 + late + 1500, 0] += burst
+b4 = slice_bounds(n4, 4)
+onsets = find_onsets(sn, sr)
+assert len(onsets) == 4 and all(abs(o - (b4[k] + late)) <= round(0.004 * sr) for k, o in enumerate(onsets)), onsets
+st = snap_starts(b4, onsets, round(0.015 * sr))
+assert all(abs(st[k] - (b4[k] + late)) <= round(0.004 * sr) for k in range(4)) and st[4] == n4
+assert snap_starts(b4, onsets, 10) == b4  # a hit outside the tolerance is left on the grid
+pre = round(0.001 * sr)
+snapped = render_snapped(sn, b4, st, [1, 0, 2, 3], 0, pre)
+plain = render(sn, b4, [1, 0, 2, 3], 0)
+assert snapped.shape == sn.shape
+first = np.argmax(np.abs(snapped[:4410, 0]) > 0.05 * np.abs(snapped).max())
+assert first < round(0.004 * sr) <= np.argmax(np.abs(plain[:4410, 0]) > 0.05 * np.abs(plain).max()), first
+print('ok snap')
