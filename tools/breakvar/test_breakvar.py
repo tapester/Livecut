@@ -8,7 +8,7 @@ import tempfile
 import numpy as np
 import soundfile as sf
 
-from breakvar import make_order, render, slice_bounds
+from breakvar import classify, make_order, render, slice_bounds
 
 rng = np.random.default_rng(0)
 audio = rng.standard_normal((48000, 2)) * 0.3
@@ -20,7 +20,8 @@ assert bounds[0] == 0 and bounds[-1] == len(audio) and len(set(bounds)) == count
 assert np.allclose(render(audio, bounds, list(range(count)), xf), audio, atol=1e-9)
 
 # a reorder keeps the length, moves only the free slices and is a real permutation
-order = make_order(count, per_bar, {0, 8}, 4, random.Random(3))
+fixed = {i for i in range(count) if i % per_bar in (0, 8)}
+order = make_order(count, fixed, 4, random.Random(3))
 assert sorted(order) == list(range(count)) and order != list(range(count))
 assert all(order[i] == i for i in range(count) if i % per_bar in (0, 8))
 out = render(audio, bounds, order, xf)
@@ -52,3 +53,20 @@ with tempfile.TemporaryDirectory() as d:
     r = run_cli(loop, '--bpm', '120', '--bars', '1', '--variations', '2', '--xfade-ms', '500', '--out', out)
     assert r.returncode == 0, r.stderr
 print('ok')
+
+# kick = low sine, snare = mid noise band, hat = high noise, silence = no label
+sr = 44100
+t_ = np.arange(sr // 10) / sr
+env = np.exp(-t_ * 30)
+spec = np.fft.rfft(rng.standard_normal(len(t_)))
+f = np.fft.rfftfreq(len(t_), 1 / sr)
+snare = np.fft.irfft(spec * ((f > 300) & (f < 2500)), len(t_))
+hat = np.fft.irfft(spec * (f > 6000), len(t_))
+snare, hat = snare / np.abs(snare).max(), hat / np.abs(hat).max()
+loop = np.zeros((4 * sr // 10, 1))
+loop[0:len(t_), 0] = np.sin(2 * np.pi * 60 * t_) * env
+loop[len(t_):2 * len(t_), 0] = snare * env
+loop[2 * len(t_):3 * len(t_), 0] = hat * env
+labels = classify(loop, slice_bounds(len(loop), 4), sr)
+assert labels == ['kick', 'snare', 'hat', ''], labels
+print('ok classify')
