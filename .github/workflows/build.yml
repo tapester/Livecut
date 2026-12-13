@@ -39,7 +39,7 @@ jobs:
         if: matrix.target == 'linux-x64'
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build pkg-config libwayland-dev wayland-protocols libx11-dev libfreetype6-dev libxcb1-dev libxcb-util-dev libxcb-cursor-dev libxcb-keysyms1-dev libxcb-xkb-dev libxkbcommon-dev libxkbcommon-x11-dev libglib2.0-dev libcairo2-dev libpango1.0-dev libfontconfig1-dev
+          sudo apt-get install -y ninja-build pkg-config libwayland-dev wayland-protocols libx11-dev libfreetype6-dev libxcb1-dev libxcb-util-dev libxcb-cursor-dev libxcb-keysyms1-dev libxcb-xkb-dev libxkbcommon-dev libxkbcommon-x11-dev libglib2.0-dev libcairo2-dev libpango1.0-dev libfontconfig1-dev libgtkmm-3.0-dev libatkmm-1.6-dev libsqlite3-dev
       - name: Configure (downloads the pinned VST3 SDK)
         working-directory: ${{ matrix.workdir }}
         run: ${{ matrix.configure }}
