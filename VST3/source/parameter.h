@@ -52,18 +52,15 @@ public:
 	static constexpr const Token InvalidToken = 0u;
 
 	Token addListener (const ValueChangedFunc& func);
-	void removeListener (Token token);
 
 	//-- custom conversion
 	using ToPlainFunc = std::function<ParamValue (const Parameter& param, ParamValue norm)>;
 	using ToNormalizedFunc = std::function<ParamValue (const Parameter& param, ParamValue plain)>;
 	using ToStringFunc = std::function<void (const Parameter& param, ParamValue norm, String128 outString)>;
-	using FromStringFunc = std::function<bool (const Parameter& param, const TChar* string, ParamValue& outNorm)>;
 
 	void setCustomToPlainFunc (const ToPlainFunc& func);
 	void setCustomToNormalizedFunc (const ToNormalizedFunc& func);
 	void setCustomToStringFunc (const ToStringFunc& func);
-	void setCustomFromStringFunc (const FromStringFunc& func);
 
 	const ParamDesc& description () const { return desc; }
 private:
@@ -74,7 +71,6 @@ private:
 	ToPlainFunc toPlainFunc {};
 	ToNormalizedFunc toNormalizedFunc {};
 	ToStringFunc toStringFunc {};
-	FromStringFunc fromStringFunc {};
 };
 
 //------------------------------------------------------------------------

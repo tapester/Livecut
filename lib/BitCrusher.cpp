@@ -41,11 +41,11 @@ BitCrusher::BitCrusher()
 
 void BitCrusher::OnBlock(long bar, long sd)
 {
-  startbits = Math::randomfloat(minbits,maxbits);
-  endbits = Math::randomfloat(minbits,maxbits);
+  startbits = rng.randomfloat(minbits,maxbits);
+  endbits = rng.randomfloat(minbits,maxbits);
   
-  startfreq = Math::randomfloat(minfreq,maxfreq);
-  endfreq = Math::randomfloat(minfreq,maxfreq);
+  startfreq = rng.randomfloat(minfreq,maxfreq);
+  endfreq = rng.randomfloat(minfreq,maxfreq);
 }
 
 void BitCrusher::OnCut(long cut, long numcuts)
@@ -54,17 +54,16 @@ void BitCrusher::OnCut(long cut, long numcuts)
   multiplier = pow(2.f,bits);
   divider = 1.f/multiplier;
   
-  float freq = startfreq + (float(cut)/float(numcuts))*(endfreq-startfreq);
-  lag = sr/freq;
+  const float freq = std::max(1.f, startfreq + (float(cut)/float(numcuts))*(endfreq-startfreq));
+  lag = std::max(1.f, sr/freq); // lag < 1 (or negative) would make tick() spin subtracting it from count
 }
 
 // 0 - 32
 void BitCrusher::SetMinBits(float v){minbits = v;}
 void BitCrusher::SetMaxBits(float v){maxbits = v;}
 
-void BitCrusher::SetMinFreqFromNormalized(float v){minfreq = v*sr;}
-void BitCrusher::SetMaxFreqFromNormalized(float v){maxfreq = v*sr;}
 void BitCrusher::SetMinFreq(float v){minfreq = v;}
 void BitCrusher::SetMaxFreq(float v){maxfreq = v;}
 void BitCrusher::SetSampleRate(float v){sr = v;}
 void BitCrusher::SetOn(bool v){on = v;}
+void BitCrusher::SetRandomSeed(unsigned int seed){rng.randomseed(seed);}

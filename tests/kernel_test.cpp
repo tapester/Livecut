@@ -251,5 +251,36 @@ int main ()
 			return 1;
 		}
 	}
+	// with crusher and comb on (both types), the output stays finite and bounded
+	for (bool combType : {false, true})
+	{
+		Kernel kernel;
+		kernel.setBitcrusher (true);
+		kernel.setComb (true);
+		kernel.setCombType (combType);
+		kernel.setMinBits (1);
+		kernel.setMaxBits (4);
+		kernel.setCombFeedback (0.9);
+		kernel.setSubDiv (16);
+		Kernel::TimeInfo time;
+		time.playing = true;
+		float in[512], left[512], right[512];
+		for (int i = 0; i < 512; ++i)
+			in[i] = 0.5f * std::sin (i * 0.1f);
+		for (int b = 0; b < 2000; ++b)
+		{
+			time.ppqPos = b * 512 / 44100. * 2;
+			kernel.process ({in, in}, {left, right}, 512, time);
+			for (int i = 0; i < 512; ++i)
+			{
+				if (!std::isfinite (left[i]) || !std::isfinite (right[i]) ||
+				    std::fabs (left[i]) > 2.f || std::fabs (right[i]) > 2.f)
+				{
+					std::printf ("fx on: unbounded output (combType %d)\n", int (combType));
+					return 1;
+				}
+			}
+		}
+	}
 	return 0;
 }

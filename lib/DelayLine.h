@@ -36,62 +36,21 @@ class DelayLine
 public:
   DelayLine(float delay=22050, long size=44100);
   ~DelayLine();
-  
-	void resize(int size);
-  
+
   void set_delay(float delay);
-  
+
   inline float tick(const float x)
 	{
-		mpBuffer[mWriteIndex] = x; 
+		mpBuffer[mWriteIndex] = x;
 		const float pos = float(mWriteIndex+mSize)-mDelay;
 		(++mWriteIndex) &= mMask;
 		return (mLastOut = linear_interpolation(mpBuffer,mMask,pos));
 	}
-	
-  void replace(const float x[],int pos,int size);
-	void write(const float x[],int pos,int size);
 
-  inline void write(const float x)
-	{
-		mpBuffer[mWriteIndex] = x;
-		mWriteIndex++; mWriteIndex &= mMask;
-  }
-  
-  inline float read()
-	{
-		float tmp = mpBuffer[mWriteIndex];
-		mWriteIndex++;mWriteIndex &= mMask;
-		return tmp;
-	}
-  
-  inline float tap(const long samples)
-	{
-		return mpBuffer[(mWriteIndex+mSize-samples)&mMask];
-	}
-  
-  inline float tapL(const float samples)
-	{
-		const float pos = float(mWriteIndex+mSize)-samples;
-		return linear_interpolation(mpBuffer,mMask,pos);
-	}
-  
-  inline float readErase()
-	{
-		float tmp = mpBuffer[mWriteIndex];
-		mpBuffer[mWriteIndex] = 0.0f; //erase automatically after read
-		mWriteIndex++; mWriteIndex &= mMask;
-		return tmp;
-	}
-  
-  void read(float dest[],int pos,int size);
-  
   void clear();
-  
-  float* get_ptr(int pos=0)	{return &(mpBuffer[(mWriteIndex+pos)&mMask]);}
-  
+
   inline float lastOut()  {return mLastOut;}
-  
+
 private:
   float* mpBuffer;
   float mLastOut;

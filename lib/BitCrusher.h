@@ -42,12 +42,11 @@ public:
 	void SetMinBits(float v);
 	void SetMaxBits(float v);
 
-	void SetMinFreqFromNormalized(float v);
-	void SetMaxFreqFromNormalized(float v);
 	void SetMinFreq(float v);
 	void SetMaxFreq(float v);
 	void SetSampleRate(float v);
 	void SetOn(bool v);
+	void SetRandomSeed(unsigned int seed);
   
 	inline void tick(float &out1,float &out2, const float in1, const float in2)
 	{
@@ -81,6 +80,7 @@ private:
 	float lag,count;
 	float memory1,memory2;
 	bool on;
+	Math rng;
 };
 
 #endif

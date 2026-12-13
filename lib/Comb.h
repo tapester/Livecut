@@ -49,6 +49,7 @@ public:
 	void SetFeedBack(float v);
 	void SetSampleRate(float v);
 	void SetOn(bool v);
+	void SetRandomSeed(unsigned int seed);
   
 	inline void tick(float &out1,float &out2, const float in1, const float in2)
 	{
@@ -85,6 +86,7 @@ private:
 	float delay;
 	FirstOrderLowpass lp;
 	bool on;
+	Math rng;
 	long type;
 };
 

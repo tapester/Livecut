@@ -24,6 +24,7 @@
 #include "pluginterfaces/vst/vsttypes.h"
 
 #include <array>
+#include <utility>
 
 //------------------------------------------------------------------------
 namespace Livecut {
@@ -96,6 +97,17 @@ inline constexpr ParamID paramID (ParameterID p)
 {
 	return static_cast<ParamID> (p);
 }
+
+// {min, max} pairs: the min value must never exceed its max
+static constexpr std::array<std::pair<ParameterID, ParameterID>, 8> MinMaxPairs = {{
+    {ParameterID::MinPhrase, ParameterID::MaxPhrase},
+    {ParameterID::MinAmp, ParameterID::MaxAmp},
+    {ParameterID::MinPan, ParameterID::MaxPan},
+    {ParameterID::MinPitch, ParameterID::MaxPitch},
+    {ParameterID::CutProc11MinRepeat, ParameterID::CutProc11MaxRepeat},
+    {ParameterID::CrusherMinBits, ParameterID::CrusherMaxBits},
+    {ParameterID::CrusherMinFreq, ParameterID::CrusherMaxFreq},
+    {ParameterID::CombMinDelay, ParameterID::CombMaxDelay}}};
 
 //------------------------------------------------------------------------
 static const constexpr std::array<uint32_t, 9> SubDivValues = {2, 4, 6, 8, 12, 16, 24, 32, 64};

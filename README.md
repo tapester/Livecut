@@ -41,7 +41,7 @@ cmake --build build
 
 ### UI
 
-For the User Interface VSTGUI 4.11 or newer is required when building, otherwise the default host view will be shown.
+For the User Interface VSTGUI 4.11 or newer is required when building, otherwise the default host view will be shown. Build with `-DSMTG_ADD_VSTGUI=OFF` to build without the editor.
 
 # The original info about it:
 

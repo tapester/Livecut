@@ -61,26 +61,11 @@ void Parameter::setCustomToStringFunc (const ToStringFunc& func)
 }
 
 //------------------------------------------------------------------------
-void Parameter::setCustomFromStringFunc (const FromStringFunc& func)
-{
-	fromStringFunc = func;
-}
-
-//------------------------------------------------------------------------
 auto Parameter::addListener (const ValueChangedFunc& func) -> Token
 {
 	auto token = ++tokenCounter;
 	listeners.emplace_back (func, token);
 	return token;
-}
-
-//------------------------------------------------------------------------
-void Parameter::removeListener (Token t)
-{
-	auto it = std::find_if (listeners.begin (), listeners.end (),
-	                        [&] (const auto& p) { return p.second == t; });
-	if (it != listeners.end ())
-		listeners.erase (it);
 }
 
 //------------------------------------------------------------------------
@@ -119,8 +104,6 @@ void Parameter::toString (ParamValue valueNormalized, String128 string) const
 //------------------------------------------------------------------------
 bool Parameter::fromString (const TChar* string, ParamValue& valueNormalized) const
 {
-	if (fromStringFunc)
-		return fromStringFunc (*this, string, valueNormalized);
 	if (desc.stringList)
 	{
 		for (auto index = 0; index <= std::get<StepCount> (desc.rangeOrStepCount).value; ++index)

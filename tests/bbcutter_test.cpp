@@ -1,5 +1,7 @@
 #include "BBCutter.h"
+#include "BitCrusher.h"
 #include "DelayLine.h"
+#include "FirstOrderLowpass.h"
 #include <cstdio>
 #include <new>
 
@@ -28,6 +30,7 @@ static int testSQPusher()
     for(int run=0; run<500; ++run)
     {
       SQPusherCutProc proc;
+      proc.SetRandomSeed(unsigned(run*31 + subdiv)); // per-instance rng: vary the run, not a global
       const double spu = 48000.0/subdiv;
       long used = 0;
       for(int call=0; used<subdiv; ++call)
@@ -94,7 +97,7 @@ static int testAllCutProcedures()
                           &beatAccent, &motifVariation, &callResponse};
       for(int i=0; i<6; ++i)
       {
-        Math::randomseed(subdiv*100 + seed*3 + i);
+        procs[i]->SetRandomSeed(unsigned(subdiv*100 + seed*3 + i));
         if(checkCutProcedure(*procs[i], subdiv, names[i]))
           return 1;
       }
@@ -130,7 +133,7 @@ static int testNoAllocations()
   cutter.SetSubdiv(32);
   cutter.SetTimeInfos(40, 4, 4, 48000);
   const long before = allocations;
-  for(long proc=0; proc<6; ++proc)
+  for(long proc=0; proc<9; ++proc) // all nine cut styles, not just the first six
   {
     cutter.SetCutProc(proc);
     for(long i=0; i<20000; ++i)
@@ -144,16 +147,70 @@ static int testNoAllocations()
   return 0;
 }
 
+// a negative or huge crusher freq must not make tick() spin forever on lag <= 0
+static int testBitCrusherBadFreq()
+{
+  float l = 0, r = 0;
+  BitCrusher crusher;
+  crusher.SetOn(true);
+  crusher.SetMinFreq(-100.f);
+  crusher.SetMaxFreq(-50.f);
+  crusher.OnBlock(0, 0);
+  crusher.OnCut(0, 1);
+  for(int i=0; i<1000; ++i)
+    crusher.tick(l, r, 0.5f, 0.5f); // hung forever before the lag clamp
+  CHECK(l==0.f && r==0.f, "bitcrusher: held output changed at negative freq");
+
+  crusher.SetMinFreq(1e9f);
+  crusher.SetMaxFreq(1e9f);
+  crusher.OnBlock(0, 0);
+  crusher.OnCut(0, 1);
+  for(int i=0; i<1000; ++i)
+    crusher.tick(l, r, 0.5f, 0.5f);
+  CHECK(std::fabs(l-0.5f)<0.001f && std::fabs(r-0.5f)<0.001f,
+        "bitcrusher: output not updated at huge freq");
+  return 0;
+}
+
+// each lowpass advances its own dither state: the dither must vary from
+// sample to sample, and interleaving two instances must give the same
+// outputs as running one on its own
+static int testLowpassIndependentDither()
+{
+  FirstOrderLowpass probe;
+  float v1 = 0, v2 = 0;
+  probe.add_white_noise(v1);
+  probe.add_white_noise(v2);
+  CHECK(v1!=v2, "lowpass: dither does not advance");
+  FirstOrderLowpass solo, a, b;
+  for(FirstOrderLowpass *lp : {&solo, &a, &b})
+  {
+    lp->SetSampleRate(44100);
+    lp->SetTimeConstant(40.f);
+    lp->SetState(0.f);
+  }
+  float expected[1000];
+  for(int i=0; i<1000; ++i)
+    expected[i] = solo.tick(0.f);
+  for(int i=0; i<1000; ++i)
+  {
+    const float oa = a.tick(0.f), ob = b.tick(0.f);
+    CHECK(oa==expected[i] && ob==expected[i], "lowpass: instances share dither state");
+  }
+  return 0;
+}
+
 int main()
 {
   if(testLinearInterpolation() || testSQPusher() || testAllCutProcedures()
-     || testPitch() || testNoAllocations())
+     || testPitch() || testNoAllocations() || testBitCrusherBadFreq() || testLowpassIndependentDither())
     return 1;
 
   // a draw equal to the weight total (all zero forces it) must not read past the table
   long values[] = {1, 2, 99};
   double weights[] = {0, 0};
-  if(Math::wchoose(values, weights, 2) != 2)
+  Math math;
+  if(math.wchoose(values, weights, 2) != 2)
   {
     std::printf("wchoose read past the end of its table\n");
     return 1;

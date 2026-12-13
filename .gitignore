@@ -1,6 +1,6 @@
 build/
+__pycache__/
 
 # mac
 *.DS_Store
-.vscode/settings.json
 .vscode/settings.json

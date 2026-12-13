@@ -25,27 +25,31 @@
 #include <cstdlib>
 #include <algorithm>
 #include <numeric>
+#include <random>
 
 //-------------------------------------------------------------------------------
 struct Math
 {
-	static inline long  randominteger(long min, long max)
+	// one generator per owner: instances must not share the process-wide rand() sequence
+	std::mt19937 engine;
+
+	long randominteger(long min, long max)
 	{
     return long(0.5000001+randomfloat(min,max));
   }
-	
-	static inline double randomfloat(double min , double max)
+
+	double randomfloat(double min , double max)
 	{
-    return min + (max-min)*double(rand())/double(RAND_MAX);
+    return min + (max-min)*std::generate_canonical<double,53>(engine);
   }
-  
-  static inline void randomseed(unsigned int seed)
+
+  void randomseed(unsigned int seed)
   {
-    srand(seed);
+    engine.seed(seed);
   }
-  
+
   template<class T>
-  static inline T wchoose(T *values,double *weights,long size)
+  T wchoose(T *values,double *weights,long size)
   {
     const double v = randomfloat(0.0,std::accumulate(weights,weights+size,0.0));
     double sum = 0.0;
@@ -54,11 +58,6 @@ struct Math
       if(v<(sum+=weights[index]))
         break;
     return values[index];
-  }
-	
-  static inline float clip(const float x,const float mn,const float mx)
-  {
-    return std::min(std::max(x,mn),mx);
   }
 };
 
@@ -76,9 +75,6 @@ struct CutInfo
 	float cents;
 	long offset {0};      // start of the replay inside the recorded block (samples); 0 = its beginning
 	bool reverse {false}; // play this cut backwards (never the first, which is live)
-	// bit crusher
-	float bits;
-	float sr;
 	CutInfo();
 };
 
@@ -93,7 +89,6 @@ enum CutId
   kEuclid,
   kFreeze,
   kScatter,
-  kAll,
   kNumCutProcs
 };
 
@@ -116,6 +111,7 @@ public:
 	void SetFillDutyCycle(float v);
   void SetMinPhraseLength(long v);
   void SetMaxPhraseLength(long v);
+  void SetRandomSeed(unsigned int seed) { rng.randomseed(seed); }
   
   // forget the position when playback restarts or the grid changes
   virtual void ResetPosition() { unitsBefore = lastTotal = 0; started = false; }
@@ -145,6 +141,7 @@ protected:
   void SetRole(CutInfo &c, bool special) const { c.pan = special ? maxpan : minpan; c.cents = special ? maxdetune : mindetune; }
   float minamp,maxamp,minpan,maxpan,mindetune,maxdetune,dutycycle,filldutycycle;
   long maxphraselength,minphraselength;
+  Math rng;
 };
 
 //-------------------------------------------------------------------------------
@@ -313,7 +310,7 @@ private:
 
 //-------------------------------------------------------------------------------
 /*
- the BBCutter has to notify about phrase, blocks and units
+ the BBCutter has to notify about blocks
  the player has to notify about cuts
  */
 class BBCutListener
@@ -321,9 +318,7 @@ class BBCutListener
 public:
 	BBCutListener() { }
 	virtual ~BBCutListener() { }
-	virtual void OnPhrase(long bar, long sd) { }
 	virtual void OnBlock(long bar, long sd) { }
-	virtual void OnUnit(long bar, long sd) { }
 	virtual void OnCut(long cut, long numcuts) { }
 };
 
@@ -332,24 +327,12 @@ class ListenerManager
 	std::vector<BBCutListener*> listeners;
 public:
 	ListenerManager();
-	
-  void OnPhrase(long bar, long sd);
+
 	void OnBlock(long bar, long sd);
-  void OnUnit(long bar, long sd);
   void OnCut(long cut, long numcuts);
-	
+
   void RegisterListener(BBCutListener *l);
 };
-
-static float trapeze(long i,long fade, long size)
-{
-  const long fadein  = (i<fade);
-  const long fadeout = (i>=(size-fade));
-  const float env = fadein                * (i)
-  + (1-fadein)*(1-fadeout)* (fade)
-  +  fadeout              * (fade-i);
-  return float(env)/float(fade);
-}
 
 static float expenv(float i,float fade,float size)
 {
@@ -365,6 +348,7 @@ public:
   void OnBlock(const std::vector<CutInfo> &newcuts);
   void SetMaxLength(long samples); // allocates: not for the audio thread
   void SetReverseChance(float v) { reversechance = v; }
+  void SetRandomSeed(unsigned int seed) { rng.randomseed(seed); }
 
   inline bool tick(float &outL, float &outR,const float inL,const float inR)
   {
@@ -451,6 +435,7 @@ private:
   long fade;
   float reversechance {0.f};
   bool reversing {false};
+  Math rng;
   std::vector<CutInfo> cuts;
 	ListenerManager *listenermanager;
 };
@@ -470,8 +455,6 @@ public:
 	void RegisterListener(BBCutListener *l);
 	void	SetCutProc(long i);
 	
-  void	SetBarsInSample(long bars) ;
-	void	SetTempo(double v) ;
 	void	SetSubdiv(long v) ;
 	void	SetStutterChance(float chance);
 	void	SetStutterArea(float area);
@@ -493,6 +476,7 @@ public:
   void SetScatterSpread(float v);
   void SetScatterGrain(long v);
   void SetReverseChance(float v);
+  void SetRandomSeed(unsigned int seed);
   void SetMotifLength(long v);
   void SetVariationAmount(float v);
   void SetRepeatCount(long v);
@@ -510,14 +494,9 @@ public:
 	void	SetFillDutyCycle(float v);
 	void	SetMinDetune(float v);
 	void	SetMaxDetune(float v);
-	void	SetNumerator(double v);
-	void	SetDenominator(double v);
-	
   void	SetSampleRate(double v);
 	void	SetTimeInfos(double bpm,double num,double den,double srate);
-	void	UpdateRates();
-  
-	inline long	  GetUnitPosition() { return slicestart+unitsinsideblock;}
+
 	inline double BeatsPerSecond(double tempo) { return tempo/60.0;}
 	inline double SamplesPerBeat(double sr,double tempo) { return sr/BeatsPerSecond(tempo);}
 	inline double SamplesPerBar() { return SamplesPerBeat(sr,tempo)*beatsPerBar;}
@@ -537,7 +516,7 @@ private:
   
 	// states
 	long	unitsdone, totalunits, barsnow,
-  unitsinblock, unitsinsideblock,	barsinsample,slicestart;
+  unitsinblock, unitsinsideblock;
   
 	CutProc11 cutproc11;
 	WarpCutProc warpcutproc;

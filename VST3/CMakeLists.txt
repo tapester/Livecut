@@ -11,12 +11,13 @@ set(vst3sdk_SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}/../../vst3sdk"
     CACHE PATH "Path to the VST3 SDK source tree")
 
 if(NOT EXISTS "${vst3sdk_SOURCE_DIR}/CMakeLists.txt")
-    # no SDK next to the repo: download the version this plugin was built and tested with
+    # no SDK next to the repo: download the version this plugin was built and tested
+    # with, pinned by commit hash (the v3.8.1_build_84 tag can move)
     message(STATUS "VST3 SDK not found at '${vst3sdk_SOURCE_DIR}', downloading it")
     include(FetchContent)
     FetchContent_Declare(vst3sdk
         GIT_REPOSITORY https://github.com/steinbergmedia/vst3sdk.git
-        GIT_TAG v3.8.1_build_84
+        GIT_TAG 3cdf9ca5d1f5b1b21e0a86832aa4abe55607bd96
         GIT_SHALLOW ON)
     FetchContent_GetProperties(vst3sdk)
     if(NOT vst3sdk_POPULATED)
@@ -27,7 +28,10 @@ endif()
 
 project(Livecut VERSION 1.0.0 LANGUAGES C CXX OBJCXX)
 
-set(SMTG_ADD_VSTGUI ON)
+option(SMTG_ADD_VSTGUI "Build the VSTGUI editor (off = default host view)" ON)
+if(NOT SMTG_ADD_VSTGUI)
+    set(SMTG_ENABLE_VSTGUI_SUPPORT OFF)
+endif()
 
 set(SMTG_VSTGUI_ROOT "${vst3sdk_SOURCE_DIR}")
 set(SMTG_ENABLE_VST3_HOSTING_EXAMPLES 0)
@@ -53,7 +57,6 @@ add_library(lcdsp
 	../lib/DelayLine.h
 	../lib/FirstOrderLowpass.cpp
 	../lib/FirstOrderLowpass.h
-	../lib/FirstOrderLowpass.cpp
 )
 
 smtg_add_vst3plugin(Livecut
@@ -161,7 +164,9 @@ target_compile_features(kernel_test PRIVATE cxx_std_17)
 add_test(NAME kernel COMMAND kernel_test)
 
 add_executable(plugin_test ../tests/plugin_test.cpp source/processor.cpp source/parameter.cpp
-    ${vst3sdk_SOURCE_DIR}/public.sdk/source/common/memorystream.cpp)
+    source/controller.cpp source/editordelegate.cpp
+    ${vst3sdk_SOURCE_DIR}/public.sdk/source/common/memorystream.cpp
+    ${vst3sdk_SOURCE_DIR}/public.sdk/source/vst/hosting/parameterchanges.cpp)
 target_include_directories(plugin_test PRIVATE source)
 target_link_libraries(plugin_test PRIVATE lcdsp sdk)
 if(APPLE)

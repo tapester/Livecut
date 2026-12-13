@@ -123,8 +123,8 @@ private:
 class HelpPopup : public CView
 {
 public:
-	HelpPopup (const CRect& size, CBitmap* bitmap, CFontRef font, bool fit)
-	: CView (size), bitmap (bitmap), font (font), fit (fit)
+	HelpPopup (const CRect& size, CBitmap* bitmap, CFontRef font)
+	: CView (size), bitmap (bitmap), font (font)
 	{
 	}
 
@@ -134,10 +134,8 @@ public:
 		context->setFillColor ({0, 0, 0, 225});
 		context->drawRect (r, kDrawFilled);
 		auto scale = scaleFor (r);
-		auto dx = fit ? (r.getWidth () - bitmap->getWidth () * scale) / 2 : 0.;
-		auto dy = fit ? (r.getHeight () - bitmap->getHeight () * scale) / 2 : 0.;
 		{
-			CDrawContext::Transform t (*context, CGraphicsTransform ().scale (scale, scale).translate (r.left + dx, r.top + dy - offset));
+			CDrawContext::Transform t (*context, CGraphicsTransform ().scale (scale, scale).translate (r.left, r.top - offset));
 			bitmap->draw (context, CRect (0, 0, bitmap->getWidth (), bitmap->getHeight ()));
 		}
 		auto c = closeRect ();
@@ -201,11 +199,10 @@ private:
 		return {r.right - 34, r.top + 8, r.right - 8, r.top + 34};
 	}
 
-	// the overview is scaled to the window width and scrolls; a single algorithm diagram is shown whole
+	// the overview is scaled to the window width and scrolls
 	double scaleFor (const CRect& r) const
 	{
-		auto w = r.getWidth () / bitmap->getWidth ();
-		return fit ? std::min (w, r.getHeight () / bitmap->getHeight ()) : w;
+		return r.getWidth () / bitmap->getWidth ();
 	}
 
 	void scroll (double dy)
@@ -218,7 +215,6 @@ private:
 
 	SharedPointer<CBitmap> bitmap;
 	SharedPointer<CFontDesc> font;
-	bool fit;
 	double offset {0.};
 	double lastY {0.};
 	bool dragging {false};
@@ -278,7 +274,7 @@ public:
 			// the frame size is already zoomed, but child views use unzoomed coordinates
 			auto t = frame->getTransform ();
 			CRect r (0, 0, frame->getWidth () / t.m11, frame->getHeight () / t.m22);
-			frame->addView (new HelpPopup (r, bitmap, font, icon));
+			frame->addView (new HelpPopup (r, bitmap, font));
 		}
 		event.consumed = true;
 	}
@@ -674,50 +670,22 @@ auto LivecutController::EditorDelegate::verifyView (CView* view, const UIAttribu
 				}
 			}
 		}
-		else if (*customViewName == "CutProc11Container")
+		else
 		{
-			cutProcContainers[0] = view;
-			view->registerViewListener (this);
-		}
-		else if (*customViewName == "WarpCutContainer")
-		{
-			cutProcContainers[1] = view;
-			view->registerViewListener (this);
-		}
-		else if (*customViewName == "SqPusherContainer")
-		{
-			cutProcContainers[2] = view;
-			view->registerViewListener (this);
-		}
-		else if (*customViewName == "BeatAccentContainer")
-		{
-			cutProcContainers[3] = view;
-			view->registerViewListener (this);
-		}
-		else if (*customViewName == "MotifVariationContainer")
-		{
-			cutProcContainers[4] = view;
-			view->registerViewListener (this);
-		}
-		else if (*customViewName == "CallResponseContainer")
-		{
-			cutProcContainers[5] = view;
-			view->registerViewListener (this);
-		}
-		else if (*customViewName == "EuclidContainer")
-		{
-			cutProcContainers[6] = view;
-			view->registerViewListener (this);
-		}
-		else if (*customViewName == "FreezeContainer")
-		{
-			cutProcContainers[7] = view;
-			view->registerViewListener (this);
-		}
-		else if (*customViewName == "ScatterContainer")
-		{
-			cutProcContainers[8] = view;
-			view->registerViewListener (this);
+			// container names in CutProc menu order (see make_gui.py's CONTAINER map)
+			static const char* const names[] = {"CutProc11Container", "WarpCutContainer",
+			                                    "SqPusherContainer", "BeatAccentContainer",
+			                                    "MotifVariationContainer", "CallResponseContainer",
+			                                    "EuclidContainer", "FreezeContainer", "ScatterContainer"};
+			for (auto i = 0u; i < cutProcContainers.size (); ++i)
+			{
+				if (*customViewName == names[i])
+				{
+					cutProcContainers[i] = view;
+					view->registerViewListener (this);
+					break;
+				}
+			}
 		}
 	}
 	return view;

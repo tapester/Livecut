@@ -225,10 +225,9 @@ tresult PLUGIN_API LivecutProcessor::process (Vst::ProcessData& data)
 
 	auto peak = kernel.process (inputs, outputs, data.numSamples, timeInfo);
 
-	// propagate possible silence to next plug-in
+	// propagate possible silence to next plug-in; always write the flag, hosts may reuse the struct
 	constexpr auto silence = 0.f;
-	if (peak.first <= silence && peak.second <= silence)
-		outs.silenceFlags = 0x3;
+	outs.silenceFlags = (peak.first <= silence && peak.second <= silence) ? 0x3 : 0;
 
 	parameters[paramID(ParameterID::CutCount)] += kernel.getCutCount () / 1000.;
 	parameters[paramID(ParameterID::BlockCount)] += kernel.getBlockCount () / 1000.;
@@ -304,6 +303,11 @@ tresult PLUGIN_API LivecutProcessor::setState (IBStream* state)
 		if (value >= 0. && value <= 1.) // NaN or out of range would index past the tables
 			parameterState[index] = value;
 	}
+	for (auto& [lo, hi] : MinMaxPairs) // a saved state can still hold min > max
+	{
+		if (parameterState[paramID (lo)] > parameterState[paramID (hi)])
+			parameterState[paramID (hi)] = parameterState[paramID (lo)];
+	}
 
 	parameters = parameterState; // so getState is right before the next process call
 	stateTransfer.transferObject_ui (std::make_unique<ParameterArray> (std::move (parameterState)));
@@ -331,271 +335,79 @@ tresult PLUGIN_API LivecutProcessor::getState (IBStream* state)
 //------------------------------------------------------------------------
 void LivecutProcessor::updateKernelParameter (ParamID pid, ParamValue value) noexcept
 {
+	// host values are untrusted: a bad id or NaN/out-of-range value must not index the tables below
+	if (pid >= paramID (ParameterID::ParameterCount) || !(value >= 0. && value <= 1.))
+		return;
 	parameters[pid] = value;
 	value = parameterDescriptions[pid].toNative (value);
-	switch (static_cast<ParameterID> (pid))
+	if (static_cast<ParameterID> (pid) == ParameterID::Bypass)
 	{
-		case ParameterID::CutProc:
-		{
-			kernel.setCutProc (value);
-			break;
-		}
-		case ParameterID::SubDiv:
-		{
-			kernel.setSubDiv (value);
-			break;
-		}
-		case ParameterID::Seed:
-		{
-			kernel.setSeed (value);
-			break;
-		}
-		case ParameterID::Fade:
-		{
-			kernel.setFade (value);
-			break;
-		}
-		case ParameterID::MinAmp:
-		{
-			kernel.setMinAmp (value);
-			break;
-		}
-		case ParameterID::MaxAmp:
-		{
-			kernel.setMaxAmp (value);
-			break;
-		}
-		case ParameterID::MinPan:
-		{
-			kernel.setMinPan (value);
-			break;
-		}
-		case ParameterID::MaxPan:
-		{
-			kernel.setMaxPan (value);
-			break;
-		}
-		case ParameterID::MinPitch:
-		{
-			kernel.setMinPitch (value);
-			break;
-		}
-		case ParameterID::MaxPitch:
-		{
-			kernel.setMaxPitch (value);
-			break;
-		}
-		case ParameterID::Duty:
-		{
-			kernel.setDuty (value);
-			break;
-		}
-		case ParameterID::FillDuty:
-		{
-			kernel.setFillDuty (value);
-			break;
-		}
-		case ParameterID::MaxPhrase:
-		{
-			kernel.setMaxPhrase (value);
-			break;
-		}
-		case ParameterID::MinPhrase:
-		{
-			kernel.setMinPhrase (value);
-			break;
-		}
-		case ParameterID::CutProc11MaxRepeat:
-		{
-			kernel.setMaxRepeat (value);
-			break;
-		}
-		case ParameterID::CutProc11MinRepeat:
-		{
-			kernel.setMinRepeat (value);
-			break;
-		}
-		case ParameterID::CutProc11Stutter:
-		{
-			kernel.setStutter (value);
-			break;
-		}
-		case ParameterID::CutProc11Area:
-		{
-			kernel.setArea (value);
-			break;
-		}
-		case ParameterID::WarpCutStraight:
-		{
-			kernel.setStraight (value);
-			break;
-		}
-		case ParameterID::WarpCutRegular:
-		{
-			kernel.setRegular (value);
-			break;
-		}
-		case ParameterID::WarpCutRitard:
-		{
-			kernel.setRitard (value);
-			break;
-		}
-		case ParameterID::WarpCutSpeed:
-		{
-			kernel.setSpeed (value);
-			break;
-		}
-		case ParameterID::SQPusherActivity:
-		{
-			kernel.setActivity (value);
-			break;
-		}
-		case ParameterID::BeatAccentStrength:
-		{
-			kernel.setAccentStrength (value);
-			break;
-		}
-		case ParameterID::BeatAccentSyncopation:
-		{
-			kernel.setSyncopation (value);
-			break;
-		}
-		case ParameterID::BeatAccentDepth:
-		{
-			kernel.setAccentDepth (value);
-			break;
-		}
-		case ParameterID::EuclidHits:
-		{
-			kernel.setEuclidHits (value);
-			break;
-		}
-		case ParameterID::EuclidRotation:
-		{
-			kernel.setEuclidRotation (value);
-			break;
-		}
-		case ParameterID::FreezeHold:
-		{
-			kernel.setFreezeHold (value);
-			break;
-		}
-		case ParameterID::FreezeDecay:
-		{
-			kernel.setFreezeDecay (value);
-			break;
-		}
-		case ParameterID::FreezeShorten:
-		{
-			kernel.setFreezeShorten (value);
-			break;
-		}
-		case ParameterID::ScatterSpread:
-		{
-			kernel.setScatterSpread (value);
-			break;
-		}
-		case ParameterID::ScatterGrain:
-		{
-			kernel.setScatterGrain (value);
-			break;
-		}
-		case ParameterID::Reverse:
-		{
-			kernel.setReverse (value);
-			break;
-		}
-		case ParameterID::MotifLength:
-		{
-			kernel.setMotifLength (value);
-			break;
-		}
-		case ParameterID::MotifVariationAmount:
-		{
-			kernel.setVariationAmount (value);
-			break;
-		}
-		case ParameterID::MotifRepeatCount:
-		{
-			kernel.setRepeatCount (value);
-			break;
-		}
-		case ParameterID::CallPatternLength:
-		{
-			kernel.setPatternLength (value);
-			break;
-		}
-		case ParameterID::CallResponseChange:
-		{
-			kernel.setResponseChange (value);
-			break;
-		}
-		case ParameterID::CallAlternateEvery:
-		{
-			kernel.setAlternateEvery (value);
-			break;
-		}
-		case ParameterID::Crusher:
-		{
-			kernel.setBitcrusher (value);
-			break;
-		}
-		case ParameterID::CrusherMinBits:
-		{
-			kernel.setMinBits (value);
-			break;
-		}
-		case ParameterID::CrusherMaxBits:
-		{
-			kernel.setMaxBits (value);
-			break;
-		}
-		case ParameterID::CrusherMinFreq:
-		{
-			kernel.setMinFreq (value);
-			break;
-		}
-		case ParameterID::CrusherMaxFreq:
-		{
-			kernel.setMaxFreq (value);
-			break;
-		}
-		case ParameterID::Comb:
-		{
-			kernel.setComb (value);
-			break;
-		}
-		case ParameterID::CombType:
-		{
-			kernel.setCombType (value);
-			break;
-		}
-		case ParameterID::CombFeedback:
-		{
-			kernel.setCombFeedback (value);
-			break;
-		}
-		case ParameterID::CombMinDelay:
-		{
-			kernel.setCombMinDelay (value);
-			break;
-		}
-		case ParameterID::CombMaxDelay:
-		{
-			kernel.setCombMaxDelay (value);
-			break;
-		}
-		case ParameterID::Bypass:
-		{
-			doBypass = value;
-			break;
-		}
-		case ParameterID::ParameterCount:
-		{
-			assert (false);
-			break;
-		}
+		doBypass = value;
+		return;
 	}
+	struct Setter
+	{
+		ParameterID id;
+		void (*fn) (Kernel&, double);
+	};
+	static const Setter setters[] = {
+	    {ParameterID::CutProc, [] (Kernel& k, double v) { k.setCutProc (v); }},
+	    {ParameterID::SubDiv, [] (Kernel& k, double v) { k.setSubDiv (v); }},
+	    {ParameterID::Seed, [] (Kernel& k, double v) { k.setSeed (v); }},
+	    {ParameterID::Fade, [] (Kernel& k, double v) { k.setFade (v); }},
+	    {ParameterID::MinAmp, [] (Kernel& k, double v) { k.setMinAmp (v); }},
+	    {ParameterID::MaxAmp, [] (Kernel& k, double v) { k.setMaxAmp (v); }},
+	    {ParameterID::MinPan, [] (Kernel& k, double v) { k.setMinPan (v); }},
+	    {ParameterID::MaxPan, [] (Kernel& k, double v) { k.setMaxPan (v); }},
+	    {ParameterID::MinPitch, [] (Kernel& k, double v) { k.setMinPitch (v); }},
+	    {ParameterID::MaxPitch, [] (Kernel& k, double v) { k.setMaxPitch (v); }},
+	    {ParameterID::Duty, [] (Kernel& k, double v) { k.setDuty (v); }},
+	    {ParameterID::FillDuty, [] (Kernel& k, double v) { k.setFillDuty (v); }},
+	    {ParameterID::MaxPhrase, [] (Kernel& k, double v) { k.setMaxPhrase (v); }},
+	    {ParameterID::MinPhrase, [] (Kernel& k, double v) { k.setMinPhrase (v); }},
+	    {ParameterID::CutProc11MaxRepeat, [] (Kernel& k, double v) { k.setMaxRepeat (v); }},
+	    {ParameterID::CutProc11MinRepeat, [] (Kernel& k, double v) { k.setMinRepeat (v); }},
+	    {ParameterID::CutProc11Stutter, [] (Kernel& k, double v) { k.setStutter (v); }},
+	    {ParameterID::CutProc11Area, [] (Kernel& k, double v) { k.setArea (v); }},
+	    {ParameterID::WarpCutStraight, [] (Kernel& k, double v) { k.setStraight (v); }},
+	    {ParameterID::WarpCutRegular, [] (Kernel& k, double v) { k.setRegular (v); }},
+	    {ParameterID::WarpCutRitard, [] (Kernel& k, double v) { k.setRitard (v); }},
+	    {ParameterID::WarpCutSpeed, [] (Kernel& k, double v) { k.setSpeed (v); }},
+	    {ParameterID::SQPusherActivity, [] (Kernel& k, double v) { k.setActivity (v); }},
+	    {ParameterID::BeatAccentStrength, [] (Kernel& k, double v) { k.setAccentStrength (v); }},
+	    {ParameterID::BeatAccentSyncopation, [] (Kernel& k, double v) { k.setSyncopation (v); }},
+	    {ParameterID::BeatAccentDepth, [] (Kernel& k, double v) { k.setAccentDepth (v); }},
+	    {ParameterID::EuclidHits, [] (Kernel& k, double v) { k.setEuclidHits (v); }},
+	    {ParameterID::EuclidRotation, [] (Kernel& k, double v) { k.setEuclidRotation (v); }},
+	    {ParameterID::FreezeHold, [] (Kernel& k, double v) { k.setFreezeHold (v); }},
+	    {ParameterID::FreezeDecay, [] (Kernel& k, double v) { k.setFreezeDecay (v); }},
+	    {ParameterID::FreezeShorten, [] (Kernel& k, double v) { k.setFreezeShorten (v); }},
+	    {ParameterID::ScatterSpread, [] (Kernel& k, double v) { k.setScatterSpread (v); }},
+	    {ParameterID::ScatterGrain, [] (Kernel& k, double v) { k.setScatterGrain (v); }},
+	    {ParameterID::Reverse, [] (Kernel& k, double v) { k.setReverse (v); }},
+	    {ParameterID::MotifLength, [] (Kernel& k, double v) { k.setMotifLength (v); }},
+	    {ParameterID::MotifVariationAmount, [] (Kernel& k, double v) { k.setVariationAmount (v); }},
+	    {ParameterID::MotifRepeatCount, [] (Kernel& k, double v) { k.setRepeatCount (v); }},
+	    {ParameterID::CallPatternLength, [] (Kernel& k, double v) { k.setPatternLength (v); }},
+	    {ParameterID::CallResponseChange, [] (Kernel& k, double v) { k.setResponseChange (v); }},
+	    {ParameterID::CallAlternateEvery, [] (Kernel& k, double v) { k.setAlternateEvery (v); }},
+	    {ParameterID::Crusher, [] (Kernel& k, double v) { k.setBitcrusher (v); }},
+	    {ParameterID::CrusherMinBits, [] (Kernel& k, double v) { k.setMinBits (v); }},
+	    {ParameterID::CrusherMaxBits, [] (Kernel& k, double v) { k.setMaxBits (v); }},
+	    {ParameterID::CrusherMinFreq, [] (Kernel& k, double v) { k.setMinFreq (v); }},
+	    {ParameterID::CrusherMaxFreq, [] (Kernel& k, double v) { k.setMaxFreq (v); }},
+	    {ParameterID::Comb, [] (Kernel& k, double v) { k.setComb (v); }},
+	    {ParameterID::CombType, [] (Kernel& k, double v) { k.setCombType (v); }},
+	    {ParameterID::CombFeedback, [] (Kernel& k, double v) { k.setCombFeedback (v); }},
+	    {ParameterID::CombMinDelay, [] (Kernel& k, double v) { k.setCombMinDelay (v); }},
+	    {ParameterID::CombMaxDelay, [] (Kernel& k, double v) { k.setCombMaxDelay (v); }},
+	};
+	for (auto& setter : setters)
+		if (setter.id == static_cast<ParameterID> (pid))
+		{
+			setter.fn (kernel, value);
+			break;
+		}
 }
 
 //------------------------------------------------------------------------

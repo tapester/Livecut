@@ -58,7 +58,7 @@ void CutProc::SetMaxPhraseLength(long v) { maxphraselength = v;}
 
 long CutProc::ChoosePhraseLength()
 {
-  return Math::randominteger(minphraselength,maxphraselength);
+  return rng.randominteger(minphraselength,maxphraselength);
 }
 
 void CutProc::ChooseCuts(std::vector<CutInfo> &cuts,
@@ -73,12 +73,12 @@ void CutProc::ChooseCuts(std::vector<CutInfo> &cuts,
 //-------------------------------------------------------------------------------
 long CutProc11::ChooseRepeats()
 {
-  return Math::randominteger(minrepeats,maxrepeats);
+  return rng.randominteger(minrepeats,maxrepeats);
 }
 
 long CutProc11::ChooseUnitsInCut(long subdiv)
 {	// units = 2*x+1 , x is natural // 1 <= 2*x + 1 <= subdiv/2+1
-  return 2*long(Math::randomfloat(0.f, float(subdiv)/4.f)+0.5f) + 1;
+  return 2*long(rng.randomfloat(0.f, float(subdiv)/4.f)+0.5f) + 1;
 }
 
 CutProc11::CutProc11()
@@ -106,21 +106,21 @@ void CutProc11::ChooseCuts(std::vector<CutInfo> &cuts,
   long repeats = 1;
   
   if( float(unitsleft)/float(subdiv) < stutterarea &&
-     Math::randomfloat(0.0, 1.0) < stutterchance) //end of phrase stutter
+     rng.randomfloat(0.0, 1.0) < stutterchance) //end of phrase stutter
   {
     long numbers[] = { 1, 2, 3, 4, 6, 8 };
     double probs[]  = { 0.4, 0.3, 0.1, 0.1, 0.05, 0.05 };
-    long multiplier = Math::wchoose(numbers,probs,6);
+    long multiplier = rng.wchoose(numbers,probs,6);
     repeats=unitsleft*multiplier;
     double unitsinthiscut= 1.0/multiplier;
     unitsinblock = repeats*unitsinthiscut;
     cuts.resize(repeats);
-    const float startpan    = Math::randomfloat(minpan,maxpan);
-    const float endpan      = Math::randomfloat(minpan,maxpan);
-    const float startamp    = Math::randomfloat(minamp,maxamp);
-    const float endamp      = Math::randomfloat(minamp,maxamp);
+    const float startpan    = rng.randomfloat(minpan,maxpan);
+    const float endpan      = rng.randomfloat(minpan,maxpan);
+    const float startamp    = rng.randomfloat(minamp,maxamp);
+    const float endamp      = rng.randomfloat(minamp,maxamp);
     const float startdetune = 0.f;
-    const float enddetune   = Math::randomfloat(mindetune,maxdetune);
+    const float enddetune   = rng.randomfloat(mindetune,maxdetune);
     
     for(int i=0;i<repeats;i++)
     {
@@ -166,7 +166,7 @@ void CutProc11::ChooseCuts(std::vector<CutInfo> &cuts,
       //quantize cut dutycycle to match cuts to units
       //cuts[i].length = long(double(std::max(long(dutycycle*unitsincut),1L))*spu);
       cuts[i].length = long(dutycycle*unitsincut*spu);
-      cuts[i].amp = Math::randomfloat(minamp,maxamp);
+      cuts[i].amp = rng.randomfloat(minamp,maxamp);
     }
   }
 }
@@ -177,16 +177,16 @@ long WarpCutProc::ChooseRepeats(float beatsinblock)
   long repeatsarray[] = {4,8,16,32};
   
   if(beatsinblock<1.f)
-    return repeatsarray[Math::randominteger(0,2)];
+    return repeatsarray[rng.randominteger(0,2)];
   else
-    return repeatsarray[Math::randominteger(1,3)];
+    return repeatsarray[rng.randominteger(1,3)];
 }
 
 long WarpCutProc::ChooseBlockSize()
 {
   long blockarray[] = {1,2,4};
   double blockprobs[]  = {0.5,0.4,0.1};
-  return Math::wchoose(blockarray,blockprobs,3);
+  return rng.wchoose(blockarray,blockprobs,3);
 }
 
 WarpCutProc::WarpCutProc()
@@ -215,7 +215,7 @@ void WarpCutProc::ChooseCuts(std::vector<CutInfo> &cuts,
   if(unitsinblock>unitsleft)
     unitsinblock = unitsleft;
   
-  if(Math::randomfloat(0.0, 1.0)< straightchance)
+  if(rng.randomfloat(0.0, 1.0)< straightchance)
   {
     double temp = double(unitsinblock)/double(repeats);
     cuts.resize(repeats);
@@ -225,23 +225,23 @@ void WarpCutProc::ChooseCuts(std::vector<CutInfo> &cuts,
       cuts[i].size = l;
       //quantize cut dutycycle to match cuts to units
       cuts[i].length = long(double(std::max(long(dutycycle*temp),1L))*spu);
-      cuts[i].amp = Math::randomfloat(minamp,maxamp);
+      cuts[i].amp = rng.randomfloat(minamp,maxamp);
     }
   }
   else
   {
     repeats = ChooseRepeats(float(unitsinblock)/float(subdiv));
-    const float startpan    = Math::randomfloat(minpan,maxpan);
-    const float endpan      = Math::randomfloat(minpan,maxpan);
-    const float startamp    = Math::randomfloat(minamp,maxamp);
-    const float endamp      = Math::randomfloat(minamp,maxamp);
-    const float startdetune = 0.f; //Math::randomfloat(mindetune,maxdetune);
-    const float enddetune   = Math::randomfloat(mindetune,maxdetune);
+    const float startpan    = rng.randomfloat(minpan,maxpan);
+    const float endpan      = rng.randomfloat(minpan,maxpan);
+    const float startamp    = rng.randomfloat(minamp,maxamp);
+    const float endamp      = rng.randomfloat(minamp,maxamp);
+    const float startdetune = 0.f; //rng.randomfloat(mindetune,maxdetune);
+    const float enddetune   = rng.randomfloat(mindetune,maxdetune);
     
-    if(Math::randomfloat(0.0, 1.0)< regularchance)
+    if(rng.randomfloat(0.0, 1.0)< regularchance)
     {
       //long repeatsarray[] = {4,6,8,12,16,18,24,32};
-      //repeats = repeatsarray[Math::randominteger(0,7)];
+      //repeats = repeatsarray[rng.randominteger(0,7)];
       double temp = double(unitsinblock)/double(repeats);
       cuts.resize(repeats);
       for(int i=0;i<repeats;i++)
@@ -269,7 +269,7 @@ void WarpCutProc::ChooseCuts(std::vector<CutInfo> &cuts,
         cuts[i].amp = startamp + (endamp-startamp)*phase;
         cuts[i].cents = startdetune + (enddetune-startdetune)*phase;
       }
-      if(Math::randomfloat(0.0, 1.0)< ritardchance)
+      if(rng.randomfloat(0.0, 1.0)< ritardchance)
         std::reverse(cuts.begin(),cuts.end());
     }
   }
@@ -380,12 +380,8 @@ void SQPusherCutProc::ChooseCuts(std::vector<CutInfo> &cuts,
 {
   const long unitsleft = subdiv - (unitsdone%subdiv); //one bar at a time
   double done = double(unitsdone)/double(subdiv);
-  long phrase  = long(done);                   //{0,1,2,3} bars
-  long barpos  = long(done*4.0) % 4;           //{0,1,2,3} beats
   long beatpos = long(done*16.0)%4;           //position inside beat {0,1,2,3} semiquaver
   long quaver = long(done*8.0) % 8;	         //quaver inside bar
-  //quaver = (long(done*8.0)*2) % 8;
-  double barprop = double(barpos)/4.0;
   double sqweights[]= {0.0, 0.3, 0.0, 0.5, 0.7, 0.8, 0.9, 0.6};
   double sqchance = sqweights[quaver]*activity;
   double spb = spu*double(subdiv)/4.0;        //samplesperbeat
@@ -393,7 +389,7 @@ void SQPusherCutProc::ChooseCuts(std::vector<CutInfo> &cuts,
   if((totalunits-unitsdone) == subdiv)
   {
     fill = true;
-    fillnumber = Math::randominteger(0,12);
+    fillnumber = rng.randominteger(0,12);
     fillpos=0;
     fillunits=0;
     fillbeats=0.0;
@@ -407,14 +403,13 @@ void SQPusherCutProc::ChooseCuts(std::vector<CutInfo> &cuts,
       double beatsdone = 0.0;
       for(int i=0;i<cuts.size();i++)
       {
-        const float phase = float(i)/float(cuts.size());
         beatsdone += cs[fillnumber][fillpos][i];
         long l = long(spb * cs[fillnumber][fillpos][i]);
         cuts[i].size = l;
         cuts[i].length = long(spb * cs[fillnumber][fillpos][i] * filldutycycle);
-        cuts[i].pan = Math::randomfloat(minpan,maxpan);
-        cuts[i].amp = Math::randomfloat(minamp,maxamp);
-        cuts[i].cents = Math::randomfloat(mindetune,maxdetune);
+        cuts[i].pan = rng.randomfloat(minpan,maxpan);
+        cuts[i].amp = rng.randomfloat(minamp,maxamp);
+        cuts[i].cents = rng.randomfloat(mindetune,maxdetune);
       }
       // round the running total, so the blocks of a fill add up to exactly one bar
       fillbeats += beatsdone;
@@ -440,7 +435,7 @@ void SQPusherCutProc::ChooseCuts(std::vector<CutInfo> &cuts,
   }
   
   {
-    long temp = 1 + 2*Math::randominteger(0,1);
+    long temp = 1 + 2*rng.randominteger(0,1);
     if(beatpos == 2)
       temp=1;
     
@@ -449,7 +444,7 @@ void SQPusherCutProc::ChooseCuts(std::vector<CutInfo> &cuts,
     const long nominal = std::max(1L, std::lround(temp*subdiv/8.0));
     unitsinblock = std::min(nominal, unitsleft); // a clipped block interrupts its cuts
 
-    const bool semi = Math::randomfloat(0.0,1.0) < sqchance; // 2*temp semiquavers
+    const bool semi = rng.randomfloat(0.0,1.0) < sqchance; // 2*temp semiquavers
     const long n = semi ? temp*2 : temp;
     const long l = long(double(nominal)*spu/double(n));
     cuts.resize(n);
@@ -457,10 +452,10 @@ void SQPusherCutProc::ChooseCuts(std::vector<CutInfo> &cuts,
     {
       cuts[i].size = l;
       cuts[i].length = long(double(l)*dutycycle);
-      cuts[i].amp = Math::randomfloat(minamp,maxamp);
-      cuts[i].cents = Math::randomfloat(mindetune,maxdetune);
+      cuts[i].amp = rng.randomfloat(minamp,maxamp);
+      cuts[i].cents = rng.randomfloat(mindetune,maxdetune);
       if(semi)
-        cuts[i].pan = Math::randomfloat(minpan,maxpan);
+        cuts[i].pan = rng.randomfloat(minpan,maxpan);
     }
   }
 }
@@ -473,7 +468,7 @@ void BeatAccentCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinbloc
   const long beat = unitInBar * 4 / subdiv;
   const bool accentedBeat = (beat == 0 || beat == 2);
   const float probability = accentedBeat ? accentStrength : syncopation;
-  const bool split = Math::randomfloat(0.f, 1.f) < probability;
+  const bool split = rng.randomfloat(0.f, 1.f) < probability;
   const long nextBeatUnit = ((beat + 1) * subdiv + 3) / 4;
   unitsinblock = std::min(nextBeatUnit - unitInBar, unitsleft);
 
@@ -485,13 +480,13 @@ void BeatAccentCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinbloc
 
   cuts[0].size = long(first * spu);
   cuts[0].length = long(cuts[0].size * dutycycle);
-  cuts[0].amp = Math::randomfloat(minamp, maxamp) * (accentedBeat ? 1.f : ghostGain);
+  cuts[0].amp = rng.randomfloat(minamp, maxamp) * (accentedBeat ? 1.f : ghostGain);
   SetRole(cuts[0], !accentedBeat);
   if (second > 0)
   {
     cuts[1].size = long(second * spu);
     cuts[1].length = long(cuts[1].size * dutycycle);
-    cuts[1].amp = Math::randomfloat(minamp, maxamp) * ghostGain;
+    cuts[1].amp = rng.randomfloat(minamp, maxamp) * ghostGain;
     SetRole(cuts[1], true);
   }
 }
@@ -511,7 +506,7 @@ void MotifVariationCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsin
   {
     motif.resize(motifLength);
     for (auto &&split : motif)
-      split = Math::randomfloat(0.f, 1.f) < 0.5f;
+      split = rng.randomfloat(0.f, 1.f) < 0.5f;
     activeMotif = motif;
     activeGroup = 0;
   }
@@ -519,7 +514,7 @@ void MotifVariationCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsin
   {
     activeMotif = motif;
     for (auto &&split : activeMotif)
-      if (Math::randomfloat(0.f, 1.f) < variationAmount)
+      if (rng.randomfloat(0.f, 1.f) < variationAmount)
         split = !split;
     activeGroup = group;
   }
@@ -531,13 +526,13 @@ void MotifVariationCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsin
   cuts.resize(second > 0 ? 2 : 1);
   cuts[0].size = long(first * spu);
   cuts[0].length = long(cuts[0].size * dutycycle);
-  cuts[0].amp = Math::randomfloat(minamp, maxamp);
+  cuts[0].amp = rng.randomfloat(minamp, maxamp);
   SetRole(cuts[0], mutated);
   if (second > 0)
   {
     cuts[1].size = long(second * spu);
     cuts[1].length = long(cuts[1].size * dutycycle);
-    cuts[1].amp = Math::randomfloat(minamp, maxamp);
+    cuts[1].amp = rng.randomfloat(minamp, maxamp);
     SetRole(cuts[1], true);
   }
 }
@@ -558,8 +553,8 @@ void CallResponseCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinbl
     responseRoll.resize(patternLength);
     for (size_t i = 0; i < callPattern.size(); ++i)
     {
-      callPattern[i] = Math::randomfloat(0.f, 1.f) < 0.5f;
-      responseRoll[i] = Math::randomfloat(0.f, 1.f);
+      callPattern[i] = rng.randomfloat(0.f, 1.f) < 0.5f;
+      responseRoll[i] = rng.randomfloat(0.f, 1.f);
     }
   }
 
@@ -574,13 +569,13 @@ void CallResponseCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinbl
   cuts.resize(second > 0 ? 2 : 1);
   cuts[0].size = long(first * spu);
   cuts[0].length = long(cuts[0].size * dutycycle);
-  cuts[0].amp = Math::randomfloat(minamp, maxamp);
+  cuts[0].amp = rng.randomfloat(minamp, maxamp);
   SetRole(cuts[0], response);
   if (second > 0)
   {
     cuts[1].size = long(second * spu);
     cuts[1].length = long(cuts[1].size * dutycycle);
-    cuts[1].amp = Math::randomfloat(minamp, maxamp);
+    cuts[1].amp = rng.randomfloat(minamp, maxamp);
     SetRole(cuts[1], true);
   }
 }
@@ -609,7 +604,7 @@ void EuclidCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinblock,
   {
     cuts[i].size = long((bounds[i + 1] - bounds[i]) * spu);
     cuts[i].length = long(cuts[i].size * dutycycle);
-    cuts[i].amp = Math::randomfloat(minamp, maxamp);
+    cuts[i].amp = rng.randomfloat(minamp, maxamp);
     SetRole(cuts[i], i > 0); // the first cut is live input, the others retrigger the start of the bar
   }
 }
@@ -627,13 +622,13 @@ void ScatterCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinblock,
     const long units = std::min(slice, remaining - u);
     cut.size = long(units * spu);
     cut.length = long(cut.size * dutycycle);
-    cut.amp = Math::randomfloat(minamp, maxamp);
+    cut.amp = rng.randomfloat(minamp, maxamp);
     SetRole(cut, u > 0);
     if (u > 0) // only what was recorded before this cut starts can be replayed
     {
       const double needed = double(cut.length) * std::pow(2.0, cut.cents / 1200.0) + 2.0;
       const long maxk = std::max(0L, long(std::floor((u * spu - needed) / spu)));
-      const long k = std::min(maxk, long(Math::randomfloat(0.f, 1.f) * spread * float(maxk + 1)));
+      const long k = std::min(maxk, long(rng.randomfloat(0.f, 1.f) * spread * float(maxk + 1)));
       cut.offset = long(k * spu);
     }
     cuts.push_back(cut);
@@ -655,7 +650,7 @@ void FreezeCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinblock,
     CutInfo cut;
     cut.size = long(std::min(size, remaining));
     cut.length = long(double(cut.size) * dutycycle);
-    cut.amp = Math::randomfloat(minamp, maxamp) * std::pow(gain, float(i));
+    cut.amp = rng.randomfloat(minamp, maxamp) * std::pow(gain, float(i));
     cuts.push_back(cut);
     remaining -= double(cut.size);
     size = std::max(size * shrink, smallest);
@@ -673,26 +668,11 @@ void FreezeCutProc::ChooseCuts(std::vector<CutInfo> &cuts, long &unitsinblock,
 
 ListenerManager::ListenerManager()	{}
 
-void ListenerManager::OnPhrase(long bar, long sd)
-{
-  for(int i=0;i<listeners.size();++i) {
-    listeners[i]->OnPhrase(bar,sd);
-  }
-}
-
 void ListenerManager::OnBlock(long bar, long sd)
 {
   for(int i=0;i<listeners.size();++i)
   {
     listeners[i]->OnBlock(bar,sd);
-  }
-}
-
-void ListenerManager::OnUnit(long bar, long sd)
-{
-  for(int i=0;i<listeners.size();++i)
-  {
-    listeners[i]->OnUnit(bar,sd);
   }
 }
 
@@ -789,7 +769,7 @@ void LivePlayer::OnBlock(const std::vector<CutInfo> &newcuts)
     ratio = 1.0; // the first cut records the input, so it is never pitched
     reversing = false;
     for(size_t i=1;i<cuts.size();i++)
-      cuts[i].reverse = Math::randomfloat(0.0,1.0) < reversechance;
+      cuts[i].reverse = rng.randomfloat(0.0,1.0) < reversechance;
   }
 }
 
@@ -813,8 +793,6 @@ BBCutter::BBCutter(LivePlayer &player)
 , barsnow(0)
 , unitsinblock(0)
 , unitsinsideblock(0)
-, barsinsample(1)
-, slicestart(0)
 , strategy(&cutproc11)
 {
   cuts.reserve(kMaxCuts);
@@ -850,14 +828,11 @@ void	BBCutter::SetCutProc(long i)
   }
 }
 
-void	BBCutter::SetBarsInSample(long bars) { barsinsample = bars; UpdateRates(); }
-void	BBCutter::SetTempo(double v) { tempo=v; UpdateRates(); }
 void	BBCutter::SetSubdiv(long v)
 {
   if(v != subdiv) // the running phrase is sized for the old grid
     Reset();
   subdiv = v;
-  UpdateRates();
 }
 void	BBCutter::SetStutterChance(float chance)  { cutproc11.SetStutterChance(chance);}
 void	BBCutter::SetStutterArea(float area)      { cutproc11.SetStutterArea(area);}
@@ -872,6 +847,7 @@ void BBCutter::SetAccentStrength(float v)       { beatAccent.SetAccentStrength(v
 void BBCutter::SetSyncopation(float v)          { beatAccent.SetSyncopation(v);}
 void BBCutter::SetAccentDepth(float v)          { beatAccent.SetDepth(v);}
 void BBCutter::SetReverseChance(float v)        { player.SetReverseChance(v);}
+void BBCutter::SetRandomSeed(unsigned int seed) { for(CutProc *proc : procs) proc->SetRandomSeed(seed); player.SetRandomSeed(seed); }
 void BBCutter::SetEuclidHits(long v)            { euclid.SetHits(v);}
 void BBCutter::SetEuclidRotation(long v)        { euclid.SetRotation(v);}
 void BBCutter::SetFreezeHold(long v)            { freeze.SetHold(v);}
@@ -896,13 +872,9 @@ void	BBCutter::SetDutyCycle(float v)   { for_each(procs.begin(),procs.end(),[&] 
 void	BBCutter::SetFillDutyCycle(float v) { for_each(procs.begin(),procs.end(),[&] (auto& proc) {proc->SetFillDutyCycle(v);});}
 void	BBCutter::SetMinDetune(float v)   { for_each(procs.begin(),procs.end(),[&] (auto& proc) {proc->SetMinDetune(v);});}
 void	BBCutter::SetMaxDetune(float v)   { for_each(procs.begin(),procs.end(),[&] (auto& proc) {proc->SetMaxDetune(v);});}
-void	BBCutter::SetNumerator(double v)  { numerator   = v; beatsPerBar=4.0*numerator/denominator; UpdateRates();}
-void	BBCutter::SetDenominator(double v) { denominator = v; beatsPerBar=4.0*numerator/denominator; UpdateRates();}
-
 void	BBCutter::SetSampleRate(double v)
 {
   sr = v;
-  UpdateRates();
 }
 
 void	BBCutter::SetTimeInfos(double bpm,double num,double den,double srate)
@@ -929,14 +901,7 @@ void	BBCutter::SetTimeInfos(double bpm,double num,double den,double srate)
     changed = true;
   }
   if(changed)
-  {
     beatsPerBar=4.0*numerator/denominator;
-    UpdateRates();
-  }
-}
-
-void	BBCutter::UpdateRates()
-{
 }
 
 void	BBCutter::Phrase(long bar, long sd)
@@ -944,8 +909,6 @@ void	BBCutter::Phrase(long bar, long sd)
   barsnow = strategy->ChoosePhraseLength();
   totalunits = barsnow*subdiv;
   unitsdone = 0;
-  
-  listenermanager.OnPhrase(bar,sd);
 }
 
 void	BBCutter::Block(long bar,long sd)
@@ -976,8 +939,6 @@ void	BBCutter::Unit(long bar, long sd)
   
   unitsinsideblock++;
   unitsdone++;
-  
-  listenermanager.OnUnit(bar,sd);
 }
 
 void	BBCutter::Reset()

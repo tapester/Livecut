@@ -25,6 +25,8 @@ FirstOrderLowpass::FirstOrderLowpass()
 : lambda(0)
 , sr(0)
 , lastout(0)
+, time(40.f) // the value Comb sets anyway; SetSampleRate reads it before any SetTimeConstant call
+, rand_state(0)
 {
 }
 
@@ -42,11 +44,6 @@ void FirstOrderLowpass::SetSampleRate(float samplerate)
 {
   sr = samplerate;
   SetTimeConstant(time);
-}
-
-void FirstOrderLowpass::clear()
-{
-  lastout = 0.0f;
 }
 
 void FirstOrderLowpass::SetState(float v)

@@ -42,11 +42,10 @@ public:
 	
   void SetTimeConstant(float t);
   void SetSampleRate(float samplerate);
-  void clear();
 	
   inline void add_white_noise (float &val)
 	{
-    static unsigned int rand_state = rand_state * 1234567UL + 890123UL;
+    rand_state = rand_state * 1234567UL + 890123UL; // per-instance state: no shared static
     int mantissa = rand_state & 0x807F0000; // Keep only most significant bits
     int flt_rnd = mantissa | 0x1E000000; // Set exponent
     val += *reinterpret_cast <const float *> (&flt_rnd);
@@ -58,7 +57,8 @@ protected:
 	float lambda;
 	float sr;
 	float lastout;
-	float time;  
+	float time;
+	unsigned int rand_state;
 };
 
 #endif

@@ -149,17 +149,28 @@ tresult PLUGIN_API LivecutController::setComponentState (IBStream* state)
 	if (numParametersInState > paramID (ParameterID::ParameterCount))
 		return kResultFalse;
 
-	double value;
+	std::array<double, paramID (ParameterID::ParameterCount)> values;
+	for (auto index = 0u; index < values.size (); ++index)
+		values[index] = parameterDescriptions[index].defaultNormalized;
 	for (auto index = 0u; index < numParametersInState; ++index)
 	{
-		streamer.readDouble (value);
-		if (auto parameter = parameters.getParameterByIndex ((index)))
-			parameter->setNormalized (value);
+		double value {};
+		if (!streamer.readDouble (value))
+			return kResultFalse; // truncated stream: fail instead of silently zeroing the rest
+		if (value >= 0. && value <= 1.) // NaN would poison the parameter conversions
+			values[index] = value;
 	}
-	for (auto index = numParametersInState; index < paramID (ParameterID::ParameterCount); ++index)
+	for (auto index = 0u; index < values.size (); ++index)
 	{
 		if (auto parameter = parameters.getParameterByIndex (index))
-			parameter->setNormalized (parameterDescriptions[index].defaultNormalized);
+			parameter->setNormalized (values[index]);
+	}
+	for (auto& [lo, hi] : MinMaxPairs) // a saved state can still hold min > max
+	{
+		if (auto *loParam = parameters.getParameterByIndex (paramID (lo)),
+		     *hiParam = parameters.getParameterByIndex (paramID (hi));
+		    loParam && hiParam && loParam->getNormalized () > hiParam->getNormalized ())
+			hiParam->setNormalized (loParam->getNormalized ());
 	}
 
 	return kResultOk;
@@ -186,18 +197,12 @@ tresult PLUGIN_API LivecutController::setParamNormalized (Vst::ParamID id, Vst::
 {
 	auto result = EditControllerEx1::setParamNormalized (id, value);
 	// {min, max}: the one that was just changed pushes the other along
-	static const ParameterID pairs[][2] = {
-	    {ParameterID::MinPhrase, ParameterID::MaxPhrase},
-	    {ParameterID::CutProc11MinRepeat, ParameterID::CutProc11MaxRepeat},
-	    {ParameterID::CrusherMinBits, ParameterID::CrusherMaxBits},
-	    {ParameterID::CrusherMinFreq, ParameterID::CrusherMaxFreq},
-	    {ParameterID::CombMinDelay, ParameterID::CombMaxDelay}};
-	for (auto& p : pairs)
+	for (auto& p : MinMaxPairs)
 	{
-		auto isMin = id == paramID (p[0]);
-		if (!isMin && id != paramID (p[1]))
+		auto isMin = id == paramID (p.first);
+		if (!isMin && id != paramID (p.second))
 			continue;
-		auto other = paramID (p[isMin ? 1 : 0]);
+		auto other = paramID (isMin ? p.second : p.first);
 		auto otherValue = getParamNormalized (other);
 		if (isMin ? otherValue >= value : otherValue <= value)
 			break;

@@ -51,7 +51,12 @@ struct Kernel : BBCutListener
 		subDiv = value;
 		bbcutter.SetSubdiv (value);
 	}
-	void setSeed (int32_t value) { Math::randomseed (value); }
+	void setSeed (int32_t value)
+	{
+		bbcutter.SetRandomSeed (value);
+		crusher.SetRandomSeed (value);
+		comb.SetRandomSeed (value);
+	}
 	void setFade (double ms) { bbcutter.SetFade (ms); }
 	void setMinAmp (double norm) { bbcutter.SetMinAmp (norm); }
 	void setMaxAmp (double norm) { bbcutter.SetMaxAmp (norm); }
@@ -141,7 +146,7 @@ struct Kernel : BBCutListener
 			bbcutter.Reset ();
 			lastStep = LONG_MIN;
 		}
-		phraseCount = blockCount = unitCount = cutCount = 0;
+		blockCount = cutCount = 0;
 
 		auto numSamplesD = static_cast<double> (numSamples);
 		auto subDivNumerator = static_cast<double> (subDiv) / timeInfo.numerator;
@@ -149,7 +154,6 @@ struct Kernel : BBCutListener
 		auto divPerSample =
 		    subDivNumerator * ppqBlockDuration * (timeInfo.denominator / 4.0) / numSamplesD;
 		auto position = subDivNumerator * timeInfo.ppqPos * (timeInfo.denominator / 4.0);
-		auto ref = 0.0;
 		bbcutter.SetTimeInfos (timeInfo.tempo, timeInfo.numerator, timeInfo.denominator,
 		                       sampleRate);
 
@@ -157,10 +161,10 @@ struct Kernel : BBCutListener
 
 		for (int i = 0; i < numSamples; i++)
 		{
-			int32_t positionInMeasure = int32_t (std::floor (std::fmod (position - ref, subDiv)));
-			int32_t measure = int32_t (std::floor ((position - ref) / subDiv));
+			int32_t positionInMeasure = int32_t (std::floor (std::fmod (position, subDiv)));
+			int32_t measure = int32_t (std::floor (position / subDiv));
 
-			auto step = static_cast<long> (std::floor (position - ref));
+			auto step = static_cast<long> (std::floor (position));
 			if (timeInfo.playing && step != lastStep)
 				bbcutter.SetPosition (measure, positionInMeasure);
 			lastStep = step;
@@ -184,9 +188,7 @@ struct Kernel : BBCutListener
 		return peak;
 	}
 
-	uint32_t getPhraseCount () const { return phraseCount; }
 	uint32_t getBlockCount () const { return blockCount; }
-	uint32_t getUnitCount () const { return unitCount; }
 	uint32_t getCutCount () const { return cutCount; }
 
 private:
@@ -195,9 +197,7 @@ private:
 		return static_cast<double> (subDiv) / t.numerator * t.ppqPos * (t.denominator / 4.0);
 	}
 
-	void OnPhrase (long bar, long sd) { ++phraseCount; }
 	void OnBlock (long bar, long sd) { ++blockCount; }
-	void OnUnit (long bar, long sd) { ++unitCount; }
 	void OnCut (long cut, long numcuts) { ++cutCount; }
 
 	LivePlayer player;
@@ -210,9 +210,7 @@ private:
 	double expectedPosition {std::nan ("")}; // where the playhead should be at the next block
 	uint32_t subDiv {6};
 
-	uint32_t phraseCount {0};
 	uint32_t blockCount {0};
-	uint32_t unitCount {0};
 	uint32_t cutCount {0};
 };
 

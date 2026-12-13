@@ -39,8 +39,8 @@ Comb::Comb()
 
 void Comb::OnBlock(long bar, long sd)
 {
-  startdelay = Math::randomfloat(mindelay,maxdelay);
-  enddelay = Math::randomfloat(mindelay,maxdelay);
+  startdelay = rng.randomfloat(mindelay,maxdelay);
+  enddelay = rng.randomfloat(mindelay,maxdelay);
 }
 
 void Comb::OnCut(long cut, long numcuts)
@@ -82,4 +82,9 @@ void Comb::SetSampleRate(float v)
 void Comb::SetOn(bool v)
 {
   on = v;
+}
+
+void Comb::SetRandomSeed(unsigned int seed)
+{
+  rng.randomseed(seed);
 }
