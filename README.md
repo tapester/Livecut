@@ -3,6 +3,56 @@
 This is a version of LiveCut adapted for the VST3 SDK. The Juce dependency was removed.
 The original VST plug-in was written by Remy Muller.
 
+**Responsible package maintainer:** Tapester — this VST3 port, its releases and CI.
+Repository: https://github.com/tapester/Livecut (the same identity as the plug-in factory vendor).
+
+## Changes compared to the original
+
+* **Platform:** the original was a JUCE-based VST2 plug-in. This version is a native
+  VST3 plug-in built directly against VST3 SDK 3.8.1 (no JUCE), C++17/CMake.
+  It builds on macOS (Apple silicon), Windows and Linux; CI in
+  `.github/workflows/build.yml` builds all three, runs the test suite and
+  validates the macOS build with pluginval (strictness 10). If no SDK sits
+  next to the repo, CMake downloads it pinned by commit hash.
+* **Cut styles:** the original three styles (CutProc11, WarpCut, SQPusher) are
+  retained, with SQPusher fills fixed so cuts and fills always fill their
+  block, including on coarse or odd subdivisions (2, 4, 6, 12). Six new
+  styles were added: Beat Accent (with syncopation and an accent-depth
+  envelope), Motif + Variation and Call + Response (both run on across
+  phrase boundaries), Euclid, Freeze (catch a slice and repeat it with decay
+  and shortening) and Scatter (replay random already-recorded parts of the
+  bar). A Reverse chance can play individual cuts backwards. In the newer
+  styles, plain cuts use the Min pan/pitch and special cuts (second halves,
+  mutated beats, responses, scattered slices) use Max.
+* **Sound:** the BBCut MultiFX bit-crusher and comb filter from the engine
+  library are exposed as parameters, with per-cut randomized ranges (bits,
+  sample-rate reduction, comb delay/feedback/type). There is a Bypass
+  parameter (also wired to host bypass) and live cut/block counters.
+* **Editor:** the original bitmap GUI is replaced by a vector VSTGUI editor
+  (Exo 2 type, no images): four columns of cards, dual-thumb range sliders
+  for Min/Max pairs, steppers with −/+ buttons, switches, an ACTIVE badge on
+  the selected cut style, persisted window zoom, double-click to reset a
+  slider to its default, hover tooltips for every control, per-algorithm
+  info popups and a help overview. Unit suffixes are shown in value fields
+  (ms, bar, rep, bit, Hz, cen). The layout is generated:
+  edit `COLS` in `VST3/resource/gui/make_gui.py` and re-run it to rewrite
+  `VST3/resource/editor.uidesc`.
+* **Robustness:** automation, preset and project data from the host is
+  validated before it reaches the audio code (bad parameter ids, NaN or
+  out-of-range values, truncated state streams, min > max pairs and insane
+  editor zoom can no longer crash the host). Each plug-in instance has its
+  own random generator, so the Seed parameter is per-instance and multiple
+  instances no longer interfere. Engine fixes include correct bar lengths
+  in non-4/4 time signatures, no divide-by-zero in 1/8 with SubDiv 6,
+  re-phrasing when the playhead jumps or SubDiv changes, and no memory
+  allocation on the audio thread.
+* **Tests and tooling:** C++ test suites in `tests/` (`bbcutter_test`,
+  `kernel_test`, `plugin_test`) run under `ctest` in CI, alongside
+  pluginval. `tools/breakvar` is a new offline Python CLI (needs numpy and
+  soundfile) that writes reordered variations of a drum loop, same length
+  and cross-faded, for drag-and-drop into a DAW:
+  `python3 tools/breakvar/breakvar.py loop.wav --bpm 170 --bars 2 --variations 8 --out out/`
+
 ## How to build
 
 ### You need:
