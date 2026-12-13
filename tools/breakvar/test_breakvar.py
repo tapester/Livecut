@@ -48,4 +48,7 @@ with tempfile.TemporaryDirectory() as d:
     r = run_cli(loop, '--bpm', '120', '--bars', '1', '--variations', '2', '--out', out)
     assert r.returncode == 0, r.stderr
     assert sf.info(os.path.join(out, 'var_01.wav')).frames == 2 * 44100  # 1 bar at 120 bpm, truncated input
+    # a cross-fade longer than a slice (5512 samples here) is clamped, not a broadcast crash
+    r = run_cli(loop, '--bpm', '120', '--bars', '1', '--variations', '2', '--xfade-ms', '500', '--out', out)
+    assert r.returncode == 0, r.stderr
 print('ok')

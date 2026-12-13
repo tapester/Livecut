@@ -101,6 +101,7 @@ def main():
         p.error('need at least two movable slices and one swap')
     bounds = slice_bounds(n, count)
     xf = round(a.xfade_ms / 1000.0 * sr)
+    xf = min(xf, min(b - a for a, b in zip(bounds, bounds[1:])))  # a fade longer than a slice cannot be applied
     rng = random.Random(a.seed)
     os.makedirs(a.out, exist_ok=True)
     seen = {tuple(range(count))}
