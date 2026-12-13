@@ -26,7 +26,12 @@ if(NOT EXISTS "${vst3sdk_SOURCE_DIR}/CMakeLists.txt")
     set(vst3sdk_SOURCE_DIR "${vst3sdk_SOURCE_DIR}" CACHE PATH "" FORCE)
 endif()
 
-project(Livecut VERSION 1.0.0 LANGUAGES C CXX OBJCXX)
+if(APPLE)
+    set(_livecut_languages C CXX OBJCXX)
+else()
+    set(_livecut_languages C CXX)
+endif()
+project(Livecut VERSION 1.0.0 LANGUAGES ${_livecut_languages})
 
 option(SMTG_ADD_VSTGUI "Build the VSTGUI editor (off = default host view)" ON)
 if(NOT SMTG_ADD_VSTGUI)

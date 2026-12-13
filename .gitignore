@@ -1,5 +1,11 @@
 build/
 __pycache__/
+*.profraw
+*.profdata
+CMakeUserPresets.json
+/pluginval.zip
+/pluginval.app/
+/pluginval-out/
 
 # mac
 *.DS_Store
