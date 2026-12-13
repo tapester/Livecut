@@ -67,12 +67,34 @@ def main():
     p.add_argument('--out', default='variations')
     a = p.parse_args()
 
-    audio, sr = sf.read(a.loop, always_2d=True)
+    if not a.bpm > 0:
+        p.error('--bpm must be positive')
+    if a.bars < 1:
+        p.error('--bars must be at least 1')
+    if a.grid < 1:
+        p.error('--grid must be at least 1')
+    if not a.xfade_ms >= 0:
+        p.error('--xfade-ms must not be negative')
+    keep = set()
+    for k in a.keep.split(','):
+        if k == '':
+            continue
+        try:
+            v = int(k)
+        except ValueError:
+            p.error(f'--keep: {k!r} is not a number')
+        if not 0 <= v < a.grid:
+            p.error(f'--keep position {v} is outside 0..{a.grid - 1} for grid {a.grid}')
+        keep.add(v)
+
+    info = sf.info(a.loop)
+    sr = info.samplerate
     n = round(a.bars * 4 * 60.0 / a.bpm * sr)
-    if len(audio) < n:
-        p.error(f'{a.loop} has {len(audio)} samples, {a.bars} bar(s) at {a.bpm} bpm need {n}')
-    audio = audio[:n]  # a longer file is cut to the bars asked for
-    keep = {int(k) for k in a.keep.split(',') if k != ''}
+    if n < 1:
+        p.error('the requested bars come to less than one sample; lower --bpm or raise --bars')
+    if info.frames < n:
+        p.error(f'{a.loop} has {info.frames} samples, {a.bars} bar(s) at {a.bpm} bpm need {n}')
+    audio, sr = sf.read(a.loop, frames=n, always_2d=True)  # only the bars asked for, not the whole file
     count = a.bars * a.grid
     free = [i for i in range(count) if i % a.grid not in keep]
     if len(free) < 2 or a.swaps < 1:

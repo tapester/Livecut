@@ -178,13 +178,21 @@ tresult PLUGIN_API LivecutProcessor::process (Vst::ProcessData& data)
 				Vst::ParamValue value;
 				int32 sampleOffset;
 				int32 numPoints = paramQueue->getPointCount ();
-				if (paramQueue->getPoint (numPoints - 1, sampleOffset, value) == kResultTrue)
+				if (numPoints > 0 && paramQueue->getPoint (numPoints - 1, sampleOffset, value) == kResultTrue)
 					updateKernelParameter (paramQueue->getParameterId (), value);
 			}
 		}
 	}
 
 	if (data.numSamples <= 0)
+		return kResultTrue;
+
+	// an inactive bus may carry null buffer addresses: there is nothing to process then
+	if (!data.inputs || !data.outputs || data.numInputs < 1 || data.numOutputs < 1 ||
+	    data.inputs[0].numChannels < 2 || data.outputs[0].numChannels < 2 ||
+	    !data.inputs[0].channelBuffers32 || !data.outputs[0].channelBuffers32 ||
+	    !data.inputs[0].channelBuffers32[0] || !data.inputs[0].channelBuffers32[1] ||
+	    !data.outputs[0].channelBuffers32[0] || !data.outputs[0].channelBuffers32[1])
 		return kResultTrue;
 
 	Kernel::StereoBuffer inputs;

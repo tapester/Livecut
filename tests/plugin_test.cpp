@@ -6,7 +6,9 @@
 #include "pluginterfaces/base/ustring.h"
 #include "pluginterfaces/vst/ivstprocesscontext.h"
 #include "public.sdk/source/common/memorystream.h"
+#include "public.sdk/source/vst/hosting/hostclasses.h"
 #include "public.sdk/source/vst/hosting/parameterchanges.h"
+#include "pluginterfaces/vst/vstpresetkeys.h"
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -93,6 +95,58 @@ int main ()
 		CHECK (ctrl->getParamNormalized (paramID (ParameterID::MaxAmp)) == 0.8,
 		       "Amp pair not kept ordered");
 
+		// zoom from the project state: sane values round-trip, insane ones are ignored
+		{
+			struct ProjectStream : IBStream, Vst::IStreamAttributes
+			{
+				MemoryStream memory;
+				IPtr<Vst::IAttributeList> attributes {Vst::HostAttributeList::make ()};
+				ProjectStream () { attributes->setString (Vst::PresetAttributes::kStateType, u"Project"); }
+				tresult PLUGIN_API queryInterface (const TUID _iid, void** obj) override
+				{
+					QUERY_INTERFACE (_iid, obj, IBStream::iid, IBStream)
+					QUERY_INTERFACE (_iid, obj, Vst::IStreamAttributes::iid, Vst::IStreamAttributes)
+					*obj = nullptr;
+					return kNoInterface;
+				}
+				uint32 PLUGIN_API addRef () override { return 1; }
+				uint32 PLUGIN_API release () override { return 1; }
+				tresult PLUGIN_API read (void* buffer, int32 numBytes, int32* numBytesRead = nullptr) override
+				{
+					return memory.read (buffer, numBytes, numBytesRead);
+				}
+				tresult PLUGIN_API write (void* buffer, int32 numBytes, int32* numBytesWritten = nullptr) override
+				{
+					return memory.write (buffer, numBytes, numBytesWritten);
+				}
+				tresult PLUGIN_API seek (int64 pos, int32 mode, int64* result = nullptr) override
+				{
+					return memory.seek (pos, mode, result);
+				}
+				tresult PLUGIN_API tell (int64* pos) override { return memory.tell (pos); }
+				tresult PLUGIN_API getFileName (Vst::String128) override { return kResultFalse; }
+				Vst::IAttributeList* PLUGIN_API getAttributes () override { return attributes; }
+			};
+			auto zoomAfter = [&] (double v) {
+				ProjectStream in;
+				IBStreamer writer (&in, kLittleEndian);
+				writer.writeDouble (v);
+				in.seek (0, IBStream::kIBSeekSet, nullptr);
+				ctrl->setState (&in);
+				ProjectStream out;
+				ctrl->getState (&out);
+				out.seek (0, IBStream::kIBSeekSet, nullptr);
+				IBStreamer reader (&out, kLittleEndian);
+				double got {};
+				return reader.readDouble (got) ? got : -1.;
+			};
+			CHECK (zoomAfter (1.75) == 1.75, "valid zoom not applied/saved");
+			CHECK (zoomAfter (0.) == 1.75, "zero zoom applied");
+			CHECK (zoomAfter (std::nan ("")) == 1.75, "NaN zoom applied");
+			CHECK (zoomAfter (1e300) == 1.75, "huge zoom applied");
+			CHECK (zoomAfter (-2.) == 1.75, "negative zoom applied");
+		}
+
 		auto target = owned (new LivecutProcessor);
 		MemoryStream inverted;
 		source->getState (&inverted);
@@ -143,6 +197,68 @@ int main ()
 		std::memcpy (&fade, after.getData () + 8 + paramID (ParameterID::Fade) * sizeof (double),
 		             sizeof fade);
 		CHECK (fade == 0.5, "valid host value was ignored");
+	}
+
+	// incomplete host data must not crash process(): an empty automation queue
+	// (a strict queue records any out-of-range index) and null bus buffers
+	{
+		struct StrictQueue : Vst::IParamValueQueue
+		{
+			bool badIndex {false};
+			tresult PLUGIN_API queryInterface (const TUID, void**) override { return kNoInterface; }
+			uint32 PLUGIN_API addRef () override { return 1; }
+			uint32 PLUGIN_API release () override { return 1; }
+			Vst::ParamID PLUGIN_API getParameterId () override { return paramID (ParameterID::Fade); }
+			int32 PLUGIN_API getPointCount () override { return 0; }
+			tresult PLUGIN_API getPoint (int32 index, int32&, Vst::ParamValue&) override
+			{
+				badIndex = badIndex || index < 0;
+				return kResultFalse;
+			}
+			tresult PLUGIN_API addPoint (int32, Vst::ParamValue, int32& index) override
+			{
+				index = 0;
+				return kResultFalse;
+			}
+		};
+		struct StrictChanges : Vst::IParameterChanges
+		{
+			StrictQueue* queue {nullptr};
+			tresult PLUGIN_API queryInterface (const TUID, void**) override { return kNoInterface; }
+			uint32 PLUGIN_API addRef () override { return 1; }
+			uint32 PLUGIN_API release () override { return 1; }
+			int32 PLUGIN_API getParameterCount () override { return 1; }
+			Vst::IParamValueQueue* PLUGIN_API getParameterData (int32) override { return queue; }
+			Vst::IParamValueQueue* PLUGIN_API addParameterData (const Vst::ParamID&, int32& index) override
+			{
+				index = 0;
+				return queue;
+			}
+		};
+
+		auto proc = owned (new LivecutProcessor);
+		StrictQueue queue;
+		StrictChanges changes;
+		changes.queue = &queue;
+		Vst::ProcessData data;
+		data.inputParameterChanges = &changes;
+		CHECK (proc->process (data) == kResultOk, "empty automation queue failed");
+		CHECK (!queue.badIndex, "getPoint called with a negative index");
+
+		float left[512] = {};
+		float* nullChannels[] = {nullptr, nullptr};
+		float* outChannels[] = {left, left};
+		Vst::AudioBusBuffers inBus {}, outBus {};
+		inBus.numChannels = outBus.numChannels = 2;
+		inBus.channelBuffers32 = nullChannels; // inactive bus: null buffer addresses are legal
+		outBus.channelBuffers32 = outChannels;
+		Vst::ProcessData inactive;
+		inactive.numSamples = 512;
+		inactive.numInputs = inactive.numOutputs = 1;
+		inactive.inputs = &inBus;
+		inactive.outputs = &outBus;
+		CHECK (proc->process (inactive) == kResultOk, "inactive bus failed");
+		CHECK (left[0] == 0.f, "inactive bus touched the output");
 	}
 
 	// silenceFlags: set for a silent block, and cleared again for a loud one

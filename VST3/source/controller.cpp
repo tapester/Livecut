@@ -185,7 +185,8 @@ tresult PLUGIN_API LivecutController::setState (IBStream* state)
 	{
 		IBStreamer streamer (state, kLittleEndian);
 		double value {};
-		if (streamer.readDouble (value))
+		// a corrupt project state must not open the editor at an insane zoom (NaN fails both comparisons)
+		if (streamer.readDouble (value) && value >= 0.5 && value <= 4.)
 			editorDelegate->editorZoom = value;
 	}
 
@@ -221,7 +222,7 @@ tresult PLUGIN_API LivecutController::getState (IBStream* state)
 	// Here you are asked to deliver the state of the controller (if needed)
 	// Note: the real state of your plug-in is saved in the processor
 
-	if (Vst::Helpers::isProjectState (state))
+	if (Vst::Helpers::isProjectState (state) == kResultTrue) // kResultTrue is 0: a plain if() would invert this
 	{
 		IBStreamer streamer (state, kLittleEndian);
 		streamer.writeDouble (editorDelegate->editorZoom);

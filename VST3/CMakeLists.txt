@@ -166,7 +166,9 @@ add_test(NAME kernel COMMAND kernel_test)
 add_executable(plugin_test ../tests/plugin_test.cpp source/processor.cpp source/parameter.cpp
     source/controller.cpp source/editordelegate.cpp
     ${vst3sdk_SOURCE_DIR}/public.sdk/source/common/memorystream.cpp
-    ${vst3sdk_SOURCE_DIR}/public.sdk/source/vst/hosting/parameterchanges.cpp)
+    ${vst3sdk_SOURCE_DIR}/public.sdk/source/vst/hosting/parameterchanges.cpp
+    ${vst3sdk_SOURCE_DIR}/public.sdk/source/vst/hosting/hostclasses.cpp
+    ${vst3sdk_SOURCE_DIR}/public.sdk/source/vst/hosting/pluginterfacesupport.cpp)
 target_include_directories(plugin_test PRIVATE source)
 target_link_libraries(plugin_test PRIVATE lcdsp sdk)
 if(APPLE)
