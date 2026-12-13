@@ -8,7 +8,7 @@ import tempfile
 import numpy as np
 import soundfile as sf
 
-from breakvar import classify, make_order, render, slice_bounds
+from breakvar import classify, make_flags, make_order, markov_order, render, slice_bounds, write_midi
 
 rng = np.random.default_rng(0)
 audio = rng.standard_normal((48000, 2)) * 0.3
@@ -70,3 +70,63 @@ loop[2 * len(t_):3 * len(t_), 0] = hat * env
 labels = classify(loop, slice_bounds(len(loop), 4), sr)
 assert labels == ['kick', 'snare', 'hat', ''], labels
 print('ok classify')
+
+# reverse: the slot holds its slice backwards (away from the cross-fades)
+ident = list(range(count))
+a3, b3 = bounds[3], bounds[4]
+out = render(audio, bounds, ident, xf, {3: -1})
+assert np.allclose(out[a3 + xf:b3 - xf], audio[a3:b3][::-1][xf:-xf])
+
+# ratchet 3: the slot repeats its first third, so it is periodic with a third of the slice
+out = render(audio, bounds, ident, xf, {3: 3})
+period = (b3 - a3) / 3
+k = np.arange(a3 + xf + 40, a3 + xf + 400)
+assert np.allclose(out[k], out[np.round(k + period).astype(int)], atol=1e-9)
+assert not np.allclose(out[a3:b3], audio[a3:b3])
+assert render(audio, bounds, ident, xf, {3: 3}).shape == audio.shape
+
+# markov: a permutation of the movable slices, the fixed ones stay, and only seen sounds follow each other
+labels = ['kick', '', 'hat', '', 'snare', '', 'hat', ''] * 4
+fixed = {0, 4, 16, 20}
+for seed in range(20):
+    mo = markov_order(labels, fixed, random.Random(seed))
+    assert sorted(mo) == list(range(32)) and all(mo[i] == i for i in fixed)
+assert markov_order(labels, fixed, random.Random(5)) == markov_order(labels, fixed, random.Random(5))
+
+# flags only touch movable slots and nothing is drawn at chance 0 (older seeds keep their results)
+r = random.Random(1)
+assert make_flags(32, fixed, 0, 0, r) == {} and r.random() == random.Random(1).random()
+fl = make_flags(32, fixed, 0.5, 0.5, random.Random(2))
+assert fl and not fixed & set(fl) and set(fl.values()) <= {-1, 2, 3, 4}
+
+
+def note_events(path):
+    """(tick, note, on) of every note in a format 0 file written by write_midi."""
+    data = open(path, 'rb').read()
+    assert data[:4] == b'MThd' and data[14:18] == b'MTrk'
+    pos, now, ev = 22, 0, []
+    while pos < len(data):
+        delta = 0
+        while True:
+            byte = data[pos]
+            pos += 1
+            delta = delta << 7 | byte & 0x7F
+            if not byte & 0x80:
+                break
+        now += delta
+        if data[pos] == 0xFF:
+            pos += 3 + data[pos + 2]
+            continue
+        ev.append((now, data[pos + 1], data[pos] == 0x90))
+        pos += 3
+    return ev
+
+
+with tempfile.TemporaryDirectory() as d:
+    path = os.path.join(d, 'x.mid')
+    # 4 slices in 1 bar at 480 ticks per beat: slot 2 reversed (note +4), slot 3 a 2-part ratchet
+    write_midi(path, [0, 1, 2, 3], {2: -1, 3: 2}, 4, 1, 120, 36)
+    ev = [e for e in note_events(path) if e[2]]
+    assert ev == [(0, 36, True), (480, 37, True), (960, 42, True), (1440, 39, True), (1680, 39, True)], ev
+    assert len([e for e in note_events(path) if not e[2]]) == len(ev)
+print('ok midi/markov/reverse/ratchet')
